@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Seleksi Variabel Churn: RF, SA, GA, Hybrid SA-GA</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+  <h1>Seleksi Variabel untuk Prediksi Churn</h1>
+  <p>Random Forest dibandingkan dengan empat cara memilih variabel: feature importance (EFI), Simulated Annealing, Genetic Algorithm, dan hybrid SA-GA. Semua angka di halaman ini berasal dari hasil eksperimen nested cross-validation pada empat dataset churn telekomunikasi.</p>
+</div></header>
+
+<nav class="tabs"><div class="wrap">
+  <button data-tab="ringkasan" class="on">Ringkasan</button>
+  <button data-tab="eksplorasi">Eksplorasi hasil</button>
+  <button data-tab="sensitivitas">Sensitivitas parameter</button>
+  <button data-tab="lab">Coba dataset sendiri</button>
+  <button data-tab="metode">Metodologi</button>
+</div></nav>
+
+<main class="wrap">
+
+<!-- ================= RINGKASAN ================= -->
+<section id="ringkasan" class="on">
+  <h2>Empat dataset, lima metode</h2>
+  <div id="ds-cards" class="grid g4"></div>
+
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card">
+      <h3>Perbandingan konfigurasi utama</h3>
+      <div class="pills" id="sum-metric"></div>
+      <div class="chart" style="margin-top:10px"><canvas id="ch-sum"></canvas></div>
+      <p class="muted">Nilai rata-rata 3 outer fold. Konfigurasi SA dan GA yang ditampilkan adalah yang fitness inner CV-nya paling kecil, bukan yang skor test-nya paling tinggi.</p>
+    </div>
+    <div class="card">
+      <h3>Peringkat rata-rata dan uji Friedman</h3>
+      <div class="scroll" id="tbl-friedman"></div>
+      <p class="muted">Peringkat 1 berarti terbaik. Selisih peringkat dua metode baru dianggap nyata bila melebihi CD Nemenyi.</p>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h3>Temuan utama</h3>
+    <ul class="find">
+      <li>Uji Friedman tidak signifikan untuk F1 (p = 0,33 sampai 0,49). Tidak ada pasangan metode yang selisih peringkatnya melewati CD Nemenyi, jadi kelima metode belum bisa dibedakan secara statistik.</li>
+      <li>RF dengan semua variabel punya peringkat F1 terbaik (2,00), disusul GA (2,50), EFI (3,25), SA (3,50), dan hybrid SA-GA (3,75).</li>
+      <li>Keuntungan utama seleksi variabel ada pada jumlah variabel. SA, GA, dan hybrid memakai sekitar separuh sampai dua pertiga variabel dengan F1 yang tidak jauh dari RF penuh, kecuali penurunan SA di D1.</li>
+      <li>Hybrid SA-GA mencapai fitness lebih kecil daripada GA hanya di D1 (ketiga fold). Di D2 hybrid lebih buruk, di D3 campuran, di D4 setara atau sedikit lebih buruk, padahal waktunya 1,7 sampai 5,6 kali GA.</li>
+      <li>Di D3 fitness hampir tidak bisa membedakan subset: perbaikannya hanya 0,5% dari error tebakan mayoritas, sehingga semua metode berakhir di F1 sekitar 0,47.</li>
+      <li>Dengan T0 = 2p (setting paper), ketiga cooling schedule memberi hasil identik karena peluang menerima solusi lebih buruk hampir selalu 1. Perbedaan baru muncul dengan T0 terkalibrasi.</li>
+    </ul>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h3>Seberapa jauh fitness bisa membedakan subset</h3>
+    <div class="scroll" id="tbl-discr"></div>
+  </div>
+</section>
+
+<!-- ================= EKSPLORASI ================= -->
+<section id="eksplorasi">
+  <h2>Eksplorasi hasil per konfigurasi</h2>
+  <div class="panel">
+    <div class="card ctrl">
+      <label>Dataset</label><div class="pills" id="ex-ds"></div>
+      <label>Metode</label><div class="pills" id="ex-fam"></div>
+      <div id="ex-sa">
+        <label for="ex-sched">Cooling schedule</label>
+        <select id="ex-sched"><option value="geometric">Geometric</option><option value="linear">Linear</option><option value="logarithmic">Logarithmic</option></select>
+        <label for="ex-t0">Temperatur awal T0</label>
+        <select id="ex-t0"><option value="paper">Paper (T0 = 2p)</option><option value="calibrated">Terkalibrasi</option></select>
+      </div>
+      <div id="ex-ga">
+        <label for="ex-cx">Crossover</label>
+        <select id="ex-cx"><option value="1P">One-point</option><option value="2P">Two-point</option><option value="UNI">Uniform</option></select>
+        <label for="ex-sel">Seleksi parent</label>
+        <select id="ex-sel"><option value="TOUR">Tournament</option><option value="ROUL">Roulette</option><option value="RANK">Rank</option></select>
+      </div>
+      <label for="ex-fold">Fold untuk grafik</label>
+      <select id="ex-fold"><option value="1">Fold 1</option><option value="2">Fold 2</option><option value="3">Fold 3</option></select>
+      <div class="btn-row"><button class="btn amber" id="ex-opt">Pakai konfigurasi optimal</button></div>
+      <p class="muted" id="ex-optnote"></p>
+    </div>
+    <div>
+      <div id="ex-warn"></div>
+      <div id="ex-body">
+        <div class="kpis" id="ex-kpi"></div>
+        <div class="grid g2" style="margin-top:16px">
+          <div class="card"><h3 id="ex-curve-title">Konvergensi</h3><div class="chart"><canvas id="ch-curve"></canvas></div><p class="muted" id="ex-curve-note"></p></div>
+          <div class="card"><h3>Dibandingkan metode lain (F1)</h3><div class="chart"><canvas id="ch-cmp"></canvas></div></div>
+        </div>
+        <div class="card" style="margin-top:16px" id="ex-extra-card"><h3 id="ex-extra-title"></h3><div class="chart tall"><canvas id="ch-extra"></canvas></div><p class="muted" id="ex-extra-note"></p></div>
+        <div class="card" style="margin-top:16px"><h3>Hasil per outer fold</h3><div class="scroll" id="ex-folds"></div></div>
+        <div class="grid g2" style="margin-top:16px">
+          <div class="card"><h3>Confusion matrix (gabungan 3 fold)</h3><div id="ex-cm"></div></div>
+          <div class="card"><h3>Variabel terpilih</h3><p class="muted">Warna makin pekat berarti makin sering terpilih di 3 fold.</p><div class="chips" id="ex-chips"></div></div>
+        </div>
+        <div class="card" style="margin-top:16px" id="ex-rank-card"><h3>Semua konfigurasi untuk metode ini</h3><div class="scroll" id="ex-rank"></div><p class="muted">Baris yang disorot adalah pilihan optimal: rata-rata fitness inner CV paling kecil.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SENSITIVITAS ================= -->
+<section id="sensitivitas">
+  <h2>Pengaruh setiap parameter</h2>
+  <p class="muted">Satu parameter diubah, yang lain tetap pada nilai dasar. Dijalankan pada fold 1 untuk D1, D2, dan D4. D3 tidak dianalisis karena satu run hybrid saja memakan hampir satu jam.</p>
+  <div class="panel">
+    <div class="card ctrl">
+      <label>Dataset</label><div class="pills" id="se-ds"></div>
+      <label for="se-algo">Algoritma</label><select id="se-algo"></select>
+      <label for="se-fac">Parameter</label><select id="se-fac"></select>
+      <label for="se-met">Ukuran yang dilihat</label>
+      <select id="se-met"><option value="F1">F1 test</option><option value="best_fitness">Best fitness (inner CV)</option><option value="N_Features">Jumlah variabel</option><option value="Selection_Time_sec">Waktu seleksi (detik)</option><option value="PR_AUC">PR-AUC</option><option value="Accuracy">Accuracy</option></select>
+    </div>
+    <div>
+      <div class="grid g2">
+        <div class="card"><h3>Nilai parameter vs ukuran</h3><div class="chart"><canvas id="ch-sens"></canvas></div></div>
+        <div class="card"><h3>Kurva best fitness</h3><div class="chart"><canvas id="ch-sens-curve"></canvas></div><p class="muted" id="se-curve-note"></p></div>
+      </div>
+      <div class="card" style="margin-top:16px"><h3>Tabel lengkap</h3><div class="scroll" id="se-tbl"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= LAB ================= -->
+<section id="lab">
+  <h2>Coba dengan dataset sendiri</h2>
+  <div class="note">Semua proses berjalan di browser Anda dan file tidak dikirim ke mana pun. Supaya cukup cepat, classifier di sini adalah <b>regresi logistik</b>, bukan Random Forest seperti di eksperimen. Hasilnya cocok untuk memahami cara kerja SA dan GA, tetapi tidak bisa dibandingkan langsung dengan angka di tab lain.</div>
+  <div class="panel">
+    <div class="card ctrl" style="position:static">
+      <fieldset><legend>1. Data</legend>
+        <label for="lab-file">File CSV</label><input type="file" id="lab-file" accept=".csv,.txt">
+        <div class="btn-row"><button class="btn ghost" id="lab-demo">Pakai contoh sintetis</button></div>
+        <label for="lab-target">Kolom target</label><select id="lab-target"></select>
+        <label for="lab-pos">Kelas positif</label><select id="lab-pos"></select>
+        <label for="lab-maxrows">Maksimum baris (sampel acak)</label><input type="number" id="lab-maxrows" value="3000" min="200" max="20000" step="100">
+        <label>Variabel kandidat</label><div class="check-list" id="lab-vars"></div>
+      </fieldset>
+      <fieldset><legend>2. Fitness</legend>
+        <div class="row2">
+          <div><label for="lab-alpha">alpha</label><input type="number" id="lab-alpha" step="0.01" min="0.5" max="1"></div>
+          <div><label for="lab-k">Inner fold</label><input type="number" id="lab-k" min="2" max="5"></div>
+        </div>
+        <label for="lab-err">Ukuran error E(S)</label>
+        <select id="lab-err"><option value="acc">1 - accuracy (GRAS)</option><option value="bal">1 - balanced accuracy</option><option value="f1">1 - F1</option></select>
+        <label><input type="checkbox" id="lab-cw"> class weight balanced</label>
+        <label for="lab-seed">Seed</label><input type="number" id="lab-seed">
+      </fieldset>
+      <fieldset><legend>3. Simulated Annealing</legend>
+        <label for="lab-sched">Cooling schedule</label><select id="lab-sched"><option value="geometric">Geometric</option><option value="linear">Linear</option><option value="logarithmic">Logarithmic</option></select>
+        <div class="row2">
+          <div><label for="lab-t0">T0</label><select id="lab-t0"><option value="calibrated">Terkalibrasi</option><option value="paper">2p (paper)</option></select></div>
+          <div><label for="lab-acc">Penerimaan</label><select id="lab-acc"><option value="boltzmann">Boltzmann</option><option value="saga">SAGA</option></select></div>
+          <div><label for="lab-rate">Cooling rate</label><input type="number" id="lab-rate" step="0.01"></div>
+          <div><label for="lab-iter">Iterasi</label><input type="number" id="lab-iter"></div>
+        </div>
+      </fieldset>
+      <fieldset><legend>4. Genetic Algorithm</legend>
+        <div class="row2">
+          <div><label for="lab-cx">Crossover</label><select id="lab-cx"><option value="one_point">One-point</option><option value="two_point">Two-point</option><option value="uniform">Uniform</option></select></div>
+          <div><label for="lab-sel">Seleksi</label><select id="lab-sel"><option value="tournament">Tournament</option><option value="roulette">Roulette</option><option value="rank">Rank</option></select></div>
+          <div><label for="lab-pop">Populasi</label><input type="number" id="lab-pop"></div>
+          <div><label for="lab-gen">Generasi</label><input type="number" id="lab-gen"></div>
+          <div><label for="lab-pc">pc</label><input type="number" id="lab-pc" step="0.05"></div>
+          <div><label for="lab-pm">pm per bit</label><input type="number" id="lab-pm" step="0.01"></div>
+        </div>
+      </fieldset>
+      <fieldset><legend>5. Hybrid SA-GA</legend>
+        <div class="row2">
+          <div><label for="lab-k0">K0 (pool = K0 x populasi)</label><input type="number" id="lab-k0"></div>
+          <div><label for="lab-hiter">Iterasi SA per individu</label><input type="number" id="lab-hiter"></div>
+          <div><label for="lab-hgen">Generasi GA</label><input type="number" id="lab-hgen"></div>
+          <div><label for="lab-hpop">Populasi</label><input type="number" id="lab-hpop"></div>
+        </div>
+        <p class="muted">Seleksi roulette, crossover uniform, pc 0,85 ke 0,70 dan pm 0,01 ke 0,15 secara adaptif (SAGA).</p>
+      </fieldset>
+      <div class="btn-row"><button class="btn ghost" id="lab-reco">Isi nilai rekomendasi</button></div>
+    </div>
+    <div>
+      <div class="card"><h3>Ringkasan data</h3><div id="lab-info" class="muted">Belum ada data. Unggah CSV dengan satu kolom target biner, atau pakai contoh sintetis.</div></div>
+      <div class="card" style="margin-top:16px">
+        <h3>Jalankan</h3>
+        <div class="btn-row" style="margin-top:0">
+          <button class="btn" data-run="ALL" disabled>Semua variabel</button>
+          <button class="btn" data-run="EMB" disabled>Embedded |koef|</button>
+          <button class="btn" data-run="SA" disabled>SA</button>
+          <button class="btn" data-run="GA" disabled>GA</button>
+          <button class="btn" data-run="HY" disabled>Hybrid SA-GA</button>
+          <button class="btn amber" data-run="ALLM" disabled>Jalankan kelimanya</button>
+          <button class="btn ghost" id="lab-stop" disabled>Hentikan</button>
+        </div>
+        <div class="chart" style="margin-top:12px"><canvas id="ch-lab"></canvas></div>
+        <div id="lab-log"></div>
+      </div>
+      <div class="card" style="margin-top:16px"><h3>Hasil pada data uji (30%)</h3><div class="scroll" id="lab-res"><p class="muted">Belum ada hasil.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= METODOLOGI ================= -->
+<section id="metode">
+  <h2>Cara eksperimen dijalankan</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Validasi dan fitness</h3>
+      <p>Setiap dataset dibagi dengan outer stratified 3-fold. Di dalam setiap fold latih, seleksi variabel dan tuning RF memakai inner stratified 3-fold. Fold uji hanya dipakai sekali untuk evaluasi akhir, dan pembagian fold yang sama dipakai semua metode.</p>
+      <code class="formula">F(S) = alpha * E(S) + (1 - alpha) * |S| / p,   alpha = 0,99</code>
+      <p>E(S) adalah 1 - accuracy inner CV dari RF proxy 50 pohon dengan class weight balanced. |S| adalah banyaknya variabel terpilih dan p jumlah variabel asli. Kromosom berisi satu bit per variabel asli, sehingga variabel kategorik dipilih utuh, tidak per dummy.</p>
+    </div>
+    <div class="card">
+      <h3>Simulated Annealing</h3>
+      <code class="formula">geometric:   T_k = T0 * r^k
+linear:      T_k = T0 - k (T0 - Tmin) / K
+logarithmic: T_k = T0 / ln(k + e)</code>
+      <code class="formula">P(terima) = 1                 bila delta &lt;= 0
+P(terima) = exp(-delta / T_k)  bila delta &gt; 0  (Boltzmann)</code>
+      <p>Tetangga dibuat dengan membalik satu bit. T0 paper = 2p. T0 terkalibrasi = -rata-rata(delta positif) / ln 0,5 dari 10 tetangga solusi awal, sehingga solusi yang sedikit lebih buruk awalnya diterima dengan peluang sekitar 50%. Tmin = 0,001, r = 0,93, K = 50 iterasi.</p>
+    </div>
+    <div class="card">
+      <h3>Genetic Algorithm</h3>
+      <p>Populasi 30, 20 generasi, pc = 0,8, pm = 0,2 per bit, elitisme 1. Lima kombinasi operator dijalankan: one-point, two-point, dan uniform crossover dengan tournament (ukuran 3), serta one-point dengan roulette dan rank selection. Roulette memakai bobot 1/fitness karena fitness diminimumkan.</p>
+    </div>
+    <div class="card">
+      <h3>Hybrid SA-GA</h3>
+      <p>Mengikuti kerangka SAGA (Marjit dkk., 2023). Pool acak berisi K0 x 30 = 120 kromosom dikelompokkan dengan KMeans menjadi 30 klaster, lalu diambil individu terbaik tiap klaster. Setiap individu diperbaiki SA selama 20 iterasi (geometric 0,93, penerimaan SAGA), lalu GA berjalan 50 generasi dengan roulette, uniform crossover, serta pc dan pm adaptif.</p>
+      <code class="formula">P(terima) = exp(-(k / T) * (delta / f_sekarang))   (penerimaan SAGA)</code>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h3>Sumber parameter</h3>
+    <div class="scroll"><table>
+      <tr><th class="l">Parameter</th><th class="l">Nilai</th><th class="l">Sumber</th></tr>
+      <tr><td>Outer / inner CV</td><td class="l">3 / 3 fold</td><td class="l">GRAS Bagian 4.2</td></tr>
+      <tr><td>alpha, E(S)</td><td class="l">0,99; 1 - accuracy</td><td class="l">GRAS Tabel 6 dan Bagian 4.2</td></tr>
+      <tr><td>RF proxy fitness</td><td class="l">50 pohon, balanced</td><td class="l">Rancangan (paper tidak melaporkan)</td></tr>
+      <tr><td>SA T0, cooling rate</td><td class="l">2p; 0,93</td><td class="l">GRAS Bagian 3.3 dan Tabel 6; SAGA Tabel 2</td></tr>
+      <tr><td>SA iterasi, Tmin, schedule linear/log, T0 terkalibrasi</td><td class="l">50; 0,001</td><td class="l">Rancangan</td></tr>
+      <tr><td>GA populasi, generasi, pm</td><td class="l">30; 20; 0,2</td><td class="l">GRAS Tabel 6</td></tr>
+      <tr><td>GA pc, elitisme, tournament, operator</td><td class="l">0,8; 1; 3</td><td class="l">Rancangan (tidak dilaporkan GRAS)</td></tr>
+      <tr><td>Hybrid populasi, generasi, K0</td><td class="l">30; 50; 4</td><td class="l">SAGA Tabel 2</td></tr>
+      <tr><td>Hybrid pc, pm adaptif</td><td class="l">0,85 ke 0,70; 0,01 ke 0,15</td><td class="l">SAGA Tabel 2, Pers. 10-11</td></tr>
+      <tr><td>Subsampel fitness D3</td><td class="l">10.000 baris</td><td class="l">Rancangan (keterbatasan komputasi)</td></tr>
+    </table></div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h3>Contoh langkah SA dan GA dari log eksperimen</h3>
+    <div class="pills" id="me-ds"></div>
+    <p class="muted">SA geometric dengan T0 paper, fold 1, iterasi 0 sampai 8.</p>
+    <div class="scroll" id="me-sa"></div>
+    <p class="muted" style="margin-top:14px">GA one-point + tournament, generasi 0 fold 1, tiga pasangan pertama.</p>
+    <div class="scroll" id="me-ga"></div>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap">Project Final KSI. Dataset: GRAS (Hendro dkk., 2026), kerangka hybrid: SAGA (Marjit dkk., 2023). Data pelanggan mentah tidak dipublikasikan di situs ini; yang tersedia hanya hasil agregat dan log fitness.</div></footer>
+
+<script src="app.js"></script>
+<script src="lab.js"></script>
+</body>
+</html>
