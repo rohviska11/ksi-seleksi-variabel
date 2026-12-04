@@ -27,6 +27,7 @@ const avg = (runs, k) => mean(runs.map(r => r[k]).filter(v => v != null));
 document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('nav.tabs button').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('main section').forEach(s => s.classList.toggle('on', s.id === b.dataset.tab));
+  document.getElementById('data-bar').style.display = b.dataset.tab.startsWith('sim') ? '' : 'none';
   window.scrollTo({ top: 0 });
 });
 
@@ -208,7 +209,7 @@ function renderManual() {
 }
 
 // ---------------- init ----------------
-(async () => {
+window.READY = (async () => {
   const get = n => fetch(`data/${n}.json`).then(r => r.json());
   OVERALL = await get('overall');
   for (const d of DS) DATA[d] = await get(d);
@@ -219,4 +220,5 @@ function renderManual() {
   renderExplorer();
   renderSensFactors(); renderSens();
   renderManual();
-})().catch(e => { document.querySelector('main').insertAdjacentHTML('afterbegin', `<div class="note">Gagal memuat data: ${e.message}. Buka lewat server (GitHub Pages atau python -m http.server), bukan langsung dari file.</div>`); });
+})().catch(e => {
+  console.error(e); document.querySelector('main').insertAdjacentHTML('afterbegin', `<div class="note">Gagal memuat data: ${e.message}. Buka lewat server (GitHub Pages atau python -m http.server), bukan langsung dari file.</div>`); });

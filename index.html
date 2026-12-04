@@ -4,27 +4,122 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Seleksi Variabel Churn: RF, SA, GA, Hybrid SA-GA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
-<header class="hero"><div class="wrap">
-  <h1>Seleksi Variabel untuk Prediksi Churn</h1>
-  <p>Random Forest dibandingkan dengan empat cara memilih variabel: feature importance (EFI), Simulated Annealing, Genetic Algorithm, dan hybrid SA-GA. Semua angka di halaman ini berasal dari hasil eksperimen nested cross-validation pada empat dataset churn telekomunikasi.</p>
+<header class="top"><div class="wrap top-in">
+  <div><span class="eyebrow light">PROJECT FINAL KSI</span><h1>Seleksi Variabel Churn dengan SA dan GA</h1></div>
+  <p>Simulator interaktif Simulated Annealing, Genetic Algorithm, dan hybrid SA-GA, ditambah hasil eksperimen nested cross-validation Random Forest pada empat dataset churn.</p>
 </div></header>
 
 <nav class="tabs"><div class="wrap">
-  <button data-tab="ringkasan" class="on">Ringkasan</button>
-  <button data-tab="eksplorasi">Eksplorasi hasil</button>
-  <button data-tab="sensitivitas">Sensitivitas parameter</button>
-  <button data-tab="lab">Coba dataset sendiri</button>
+  <span class="grp">Simulator</span>
+  <button data-tab="sim-ga" class="on">Genetic Algorithm</button>
+  <button data-tab="sim-sa">Simulated Annealing</button>
+  <button data-tab="sim-hy">Hybrid SA-GA</button>
+  <span class="grp">Hasil eksperimen</span>
+  <button data-tab="ringkasan">Ringkasan</button>
+  <button data-tab="eksplorasi">Eksplorasi</button>
+  <button data-tab="sensitivitas">Sensitivitas</button>
   <button data-tab="metode">Metodologi</button>
 </div></nav>
 
 <main class="wrap">
+<div id="data-bar" class="card data-bar">
+  <div class="db-left">
+    <span class="eyebrow">DATA DAN FITNESS</span>
+    <div class="pills" id="data-ds"></div>
+    <p class="muted" id="data-info">Memuat data...</p>
+    <div id="csv-box" style="display:none">
+      <input type="file" id="csv-file" accept=".csv,.txt">
+      <div class="row2"><div><label for="csv-target">Kolom target</label><select id="csv-target"></select></div><div><label for="csv-pos">Kelas positif</label><select id="csv-pos"></select></div></div>
+      <details><summary>Variabel kandidat</summary><div class="check-list" id="csv-vars"></div></details>
+    </div>
+    <p class="note small">Fitness dihitung di browser dengan <b>regresi logistik</b> pada sampel data, bukan Random Forest seperti di eksperimen, supaya ratusan evaluasi selesai dalam hitungan detik. Alur SA dan GA-nya sama dengan kode eksperimen. Angka hasil eksperimen ada di tab Ringkasan dan Eksplorasi.</p>
+  </div>
+  <div id="data-params" class="params grid-params"></div>
+</div>
 
+<section id="sim-ga" class="on">
+  <div class="sim-head"><span class="eyebrow">SIMULASI GENETIC ALGORITHM</span><h2>Genetic Algorithm untuk memilih variabel</h2><p class="lead">Setiap kromosom adalah deretan bit: satu bit untuk satu variabel. GA memperbaiki satu populasi kromosom lewat seleksi, crossover, dan mutasi. Ubah hyperparameter di kiri, jalankan, lalu ikuti alurnya generasi demi generasi.</p></div>
+  <div class="panel">
+    <div class="card ctrl">
+      <div class="ctrl-h"><b>Hyperparameter</b><button class="btn ghost sm" id="ga-reset">Semua ke optimal</button></div>
+      <div id="ga-params" class="params"></div>
+      <div class="run-box"><button class="btn big" id="ga-run">▶ Jalankan</button><p class="muted" id="ga-cost"></p>
+      <div class="prog" id="ga-prog" style="display:none"><i></i></div></div>
+    </div>
+    <div id="ga-out">
+      <div class="card empty" id="ga-empty"><p>Atur hyperparameter di kiri, lalu klik <b>Jalankan</b>.</p></div>
+      <div id="ga-result" style="display:none">
+        <div class="kpis" id="ga-kpi"></div>
+        <div class="card flow-card"><span class="eyebrow">ALUR SATU GENERASI</span><h3>Dari populasi lama ke populasi baru</h3><div id="ga-flow"></div></div>
+        <div class="grid g2">
+          <div class="card"><h3>Konvergensi</h3><div class="chart"><canvas id="ch-ga-conv"></canvas></div><p class="muted">Titik kuning menandai posisi yang sedang ditampilkan pada alur di atas.</p></div>
+          <div class="card"><h3>Cara membaca</h3><ul class="find"><li>Kotak biru tua = bit 1 (variabel dipakai), kotak abu = bit 0.</li><li>Saat crossover, biru berasal dari induk 1 dan kuning dari induk 2.</li><li>Kotak merah berkedip = bit yang dibalik mutasi.</li><li>Geser slider generasi atau tekan Putar alur untuk animasi otomatis.</li><li>Fitness lebih kecil = lebih baik.</li></ul></div>
+        </div>
+        <div class="card"><h3>Pengaruh perubahan hyperparameter</h3><p class="muted">Setiap kali Anda menjalankan ulang, kurvanya disimpan di sini sehingga run dengan parameter berbeda bisa dibandingkan. Garis tebal adalah run terakhir.</p>
+          <div class="chart"><canvas id="ch-ga-hist"></canvas></div><div class="scroll" id="ga-histtbl"></div><div class="btn-row"><button class="btn ghost sm" id="ga-clear">Hapus riwayat</button></div></div>
+        <div class="card"><h3>Kromosom terbaik</h3><div id="ga-best"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="sim-sa">
+  <div class="sim-head"><span class="eyebrow">SIMULASI SIMULATED ANNEALING</span><h2>Simulated Annealing untuk memilih variabel</h2><p class="lead">SA hanya menyimpan satu solusi. Di setiap iterasi satu bit dibalik untuk membuat tetangga. Tetangga yang lebih baik selalu diterima, sedangkan yang lebih buruk diterima dengan peluang yang mengecil seiring temperatur turun.</p></div>
+  <div class="panel">
+    <div class="card ctrl">
+      <div class="ctrl-h"><b>Hyperparameter</b><button class="btn ghost sm" id="sa-reset">Semua ke optimal</button></div>
+      <div id="sa-params" class="params"></div>
+      <div class="run-box"><button class="btn big" id="sa-run">▶ Jalankan</button><p class="muted" id="sa-cost"></p>
+      <div class="prog" id="sa-prog" style="display:none"><i></i></div></div>
+    </div>
+    <div id="sa-out">
+      <div class="card empty" id="sa-empty"><p>Atur hyperparameter di kiri, lalu klik <b>Jalankan</b>.</p></div>
+      <div id="sa-result" style="display:none">
+        <div class="kpis" id="sa-kpi"></div>
+        <div class="card flow-card"><span class="eyebrow">ALUR SATU ITERASI</span><h3>Dari solusi sekarang ke keputusan</h3><div class="note info" id="sa-t0"></div><div id="sa-flow"></div></div>
+        <div class="grid g2">
+          <div class="card"><h3>Konvergensi</h3><div class="chart"><canvas id="ch-sa-conv"></canvas></div><p class="muted">Titik kuning menandai posisi yang sedang ditampilkan pada alur di atas.</p></div>
+          <div class="card"><h3>Temperatur dan peluang diterima</h3><div class="chart"><canvas id="ch-sa-temp"></canvas></div><p class="muted">Titik biru adalah peluang menerima tetangga di setiap iterasi.</p></div>
+        </div>
+        <div class="card"><h3>Pengaruh perubahan hyperparameter</h3><p class="muted">Setiap kali Anda menjalankan ulang, kurvanya disimpan di sini sehingga run dengan parameter berbeda bisa dibandingkan. Garis tebal adalah run terakhir.</p>
+          <div class="chart"><canvas id="ch-sa-hist"></canvas></div><div class="scroll" id="sa-histtbl"></div><div class="btn-row"><button class="btn ghost sm" id="sa-clear">Hapus riwayat</button></div></div>
+        <div class="card"><h3>Kromosom terbaik</h3><div id="sa-best"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="sim-hy">
+  <div class="sim-head"><span class="eyebrow">SIMULASI HYBRID SA-GA</span><h2>Hybrid SA-GA (kerangka SAGA)</h2><p class="lead">Hybrid memulai dari pool acak yang dikelompokkan KMeans, memperbaiki setiap individu dengan SA, lalu meneruskannya ke GA dengan pc dan pm adaptif.</p></div>
+  <div class="panel">
+    <div class="card ctrl">
+      <div class="ctrl-h"><b>Hyperparameter</b><button class="btn ghost sm" id="hy-reset">Semua ke optimal</button></div>
+      <div id="hy-params" class="params"></div>
+      <div class="run-box"><button class="btn big" id="hy-run">▶ Jalankan</button><p class="muted" id="hy-cost"></p>
+      <div class="prog" id="hy-prog" style="display:none"><i></i></div></div>
+    </div>
+    <div id="hy-out">
+      <div class="card empty" id="hy-empty"><p>Atur hyperparameter di kiri, lalu klik <b>Jalankan</b>.</p></div>
+      <div id="hy-result" style="display:none">
+        <div class="kpis" id="hy-kpi"></div>
+        <div class="card flow-card"><span class="eyebrow">ALUR HYBRID</span><h3>Pool, klaster, SA, lalu GA</h3><div id="hy-flow"></div></div>
+        <div class="grid g2">
+          <div class="card"><h3>Konvergensi</h3><div class="chart"><canvas id="ch-hy-conv"></canvas></div><p class="muted">Titik kuning menandai posisi yang sedang ditampilkan pada alur di atas.</p></div>
+          <div class="card"><h3>Urutan tahap</h3><ul class="find"><li><b>Pool acak</b>: K0 × populasi kromosom acak.</li><li><b>Klaster</b>: KMeans memilih satu wakil terbaik per klaster.</li><li><b>SA</b>: tiap wakil diperbaiki beberapa iterasi.</li><li><b>GA adaptif</b>: pc turun dan pm naik seiring generasi untuk pasangan yang sudah bagus.</li></ul></div>
+        </div>
+        <div class="card"><h3>Pengaruh perubahan hyperparameter</h3><p class="muted">Setiap kali Anda menjalankan ulang, kurvanya disimpan di sini sehingga run dengan parameter berbeda bisa dibandingkan. Garis tebal adalah run terakhir.</p>
+          <div class="chart"><canvas id="ch-hy-hist"></canvas></div><div class="scroll" id="hy-histtbl"></div><div class="btn-row"><button class="btn ghost sm" id="hy-clear">Hapus riwayat</button></div></div>
+        <div class="card"><h3>Kromosom terbaik</h3><div id="hy-best"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
 <!-- ================= RINGKASAN ================= -->
-<section id="ringkasan" class="on">
+<section id="ringkasan">
   <h2>Empat dataset, lima metode</h2>
   <div id="ds-cards" class="grid g4"></div>
 
@@ -126,81 +221,6 @@
   </div>
 </section>
 
-<!-- ================= LAB ================= -->
-<section id="lab">
-  <h2>Coba dengan dataset sendiri</h2>
-  <div class="note">Semua proses berjalan di browser Anda dan file tidak dikirim ke mana pun. Supaya cukup cepat, classifier di sini adalah <b>regresi logistik</b>, bukan Random Forest seperti di eksperimen. Hasilnya cocok untuk memahami cara kerja SA dan GA, tetapi tidak bisa dibandingkan langsung dengan angka di tab lain.</div>
-  <div class="panel">
-    <div class="card ctrl" style="position:static">
-      <fieldset><legend>1. Data</legend>
-        <label for="lab-file">File CSV</label><input type="file" id="lab-file" accept=".csv,.txt">
-        <div class="btn-row"><button class="btn ghost" id="lab-demo">Pakai contoh sintetis</button></div>
-        <label for="lab-target">Kolom target</label><select id="lab-target"></select>
-        <label for="lab-pos">Kelas positif</label><select id="lab-pos"></select>
-        <label for="lab-maxrows">Maksimum baris (sampel acak)</label><input type="number" id="lab-maxrows" value="3000" min="200" max="20000" step="100">
-        <label>Variabel kandidat</label><div class="check-list" id="lab-vars"></div>
-      </fieldset>
-      <fieldset><legend>2. Fitness</legend>
-        <div class="row2">
-          <div><label for="lab-alpha">alpha</label><input type="number" id="lab-alpha" step="0.01" min="0.5" max="1"></div>
-          <div><label for="lab-k">Inner fold</label><input type="number" id="lab-k" min="2" max="5"></div>
-        </div>
-        <label for="lab-err">Ukuran error E(S)</label>
-        <select id="lab-err"><option value="acc">1 - accuracy (GRAS)</option><option value="bal">1 - balanced accuracy</option><option value="f1">1 - F1</option></select>
-        <label><input type="checkbox" id="lab-cw"> class weight balanced</label>
-        <label for="lab-seed">Seed</label><input type="number" id="lab-seed">
-      </fieldset>
-      <fieldset><legend>3. Simulated Annealing</legend>
-        <label for="lab-sched">Cooling schedule</label><select id="lab-sched"><option value="geometric">Geometric</option><option value="linear">Linear</option><option value="logarithmic">Logarithmic</option></select>
-        <div class="row2">
-          <div><label for="lab-t0">T0</label><select id="lab-t0"><option value="calibrated">Terkalibrasi</option><option value="paper">2p (paper)</option></select></div>
-          <div><label for="lab-acc">Penerimaan</label><select id="lab-acc"><option value="boltzmann">Boltzmann</option><option value="saga">SAGA</option></select></div>
-          <div><label for="lab-rate">Cooling rate</label><input type="number" id="lab-rate" step="0.01"></div>
-          <div><label for="lab-iter">Iterasi</label><input type="number" id="lab-iter"></div>
-        </div>
-      </fieldset>
-      <fieldset><legend>4. Genetic Algorithm</legend>
-        <div class="row2">
-          <div><label for="lab-cx">Crossover</label><select id="lab-cx"><option value="one_point">One-point</option><option value="two_point">Two-point</option><option value="uniform">Uniform</option></select></div>
-          <div><label for="lab-sel">Seleksi</label><select id="lab-sel"><option value="tournament">Tournament</option><option value="roulette">Roulette</option><option value="rank">Rank</option></select></div>
-          <div><label for="lab-pop">Populasi</label><input type="number" id="lab-pop"></div>
-          <div><label for="lab-gen">Generasi</label><input type="number" id="lab-gen"></div>
-          <div><label for="lab-pc">pc</label><input type="number" id="lab-pc" step="0.05"></div>
-          <div><label for="lab-pm">pm per bit</label><input type="number" id="lab-pm" step="0.01"></div>
-        </div>
-      </fieldset>
-      <fieldset><legend>5. Hybrid SA-GA</legend>
-        <div class="row2">
-          <div><label for="lab-k0">K0 (pool = K0 x populasi)</label><input type="number" id="lab-k0"></div>
-          <div><label for="lab-hiter">Iterasi SA per individu</label><input type="number" id="lab-hiter"></div>
-          <div><label for="lab-hgen">Generasi GA</label><input type="number" id="lab-hgen"></div>
-          <div><label for="lab-hpop">Populasi</label><input type="number" id="lab-hpop"></div>
-        </div>
-        <p class="muted">Seleksi roulette, crossover uniform, pc 0,85 ke 0,70 dan pm 0,01 ke 0,15 secara adaptif (SAGA).</p>
-      </fieldset>
-      <div class="btn-row"><button class="btn ghost" id="lab-reco">Isi nilai rekomendasi</button></div>
-    </div>
-    <div>
-      <div class="card"><h3>Ringkasan data</h3><div id="lab-info" class="muted">Belum ada data. Unggah CSV dengan satu kolom target biner, atau pakai contoh sintetis.</div></div>
-      <div class="card" style="margin-top:16px">
-        <h3>Jalankan</h3>
-        <div class="btn-row" style="margin-top:0">
-          <button class="btn" data-run="ALL" disabled>Semua variabel</button>
-          <button class="btn" data-run="EMB" disabled>Embedded |koef|</button>
-          <button class="btn" data-run="SA" disabled>SA</button>
-          <button class="btn" data-run="GA" disabled>GA</button>
-          <button class="btn" data-run="HY" disabled>Hybrid SA-GA</button>
-          <button class="btn amber" data-run="ALLM" disabled>Jalankan kelimanya</button>
-          <button class="btn ghost" id="lab-stop" disabled>Hentikan</button>
-        </div>
-        <div class="chart" style="margin-top:12px"><canvas id="ch-lab"></canvas></div>
-        <div id="lab-log"></div>
-      </div>
-      <div class="card" style="margin-top:16px"><h3>Hasil pada data uji (30%)</h3><div class="scroll" id="lab-res"><p class="muted">Belum ada hasil.</p></div></div>
-    </div>
-  </div>
-</section>
-
 <!-- ================= METODOLOGI ================= -->
 <section id="metode">
   <h2>Cara eksperimen dijalankan</h2>
@@ -259,9 +279,10 @@ P(terima) = exp(-delta / T_k)  bila delta &gt; 0  (Boltzmann)</code>
 </section>
 </main>
 
-<footer><div class="wrap">Project Final KSI. Dataset: GRAS (Hendro dkk., 2026), kerangka hybrid: SAGA (Marjit dkk., 2023). Data pelanggan mentah tidak dipublikasikan di situs ini; yang tersedia hanya hasil agregat dan log fitness.</div></footer>
+<footer><div class="wrap">Project Final KSI. Dataset: GRAS (Hendro dkk., 2026), kerangka hybrid: SAGA (Marjit dkk., 2023). Simulator memakai sampel 1.500 baris dari tiap dataset publik tersebut (tanpa kolom ID); tab hasil memakai hasil agregat dan log fitness eksperimen.</div></footer>
 
 <script src="app.js"></script>
-<script src="lab.js"></script>
+<script src="engine.js"></script>
+<script src="sim.js"></script>
 </body>
 </html>
