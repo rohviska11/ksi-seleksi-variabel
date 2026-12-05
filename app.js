@@ -2,7 +2,7 @@
 const DS = ['D1', 'D2', 'D3', 'D4'];
 const FAM = ['RF', 'RF-EFI', 'RF-SA', 'RF-GA', 'RF-SA-GA'];
 const FAM_LABEL = { 'RF': 'RF', 'RF-EFI': 'EFI', 'RF-SA': 'SA', 'RF-GA': 'GA', 'RF-SA-GA': 'SA-GA' };
-const COLOR = { 'RF': '#6b7280', 'RF-EFI': '#2a9d8f', 'RF-SA': '#e36414', 'RF-GA': '#0f4c5c', 'RF-SA-GA': '#9a031e' };
+const COLOR = { 'RF': '#5d6863', 'RF-EFI': '#3f7f6d', 'RF-SA': '#0b5d4b', 'RF-GA': '#8c1d40', 'RF-SA-GA': '#b08d57' };
 const METRICS = ['F1', 'Accuracy', 'Precision', 'Recall', 'ROC_AUC', 'PR_AUC'];
 const DATA = {}; let OVERALL = null;
 const CH = {};
@@ -23,13 +23,55 @@ const runsOf = (d, m) => DATA[d].runs.filter(r => r.method === m).sort((a, b) =>
 const mainOf = (d, fam) => DATA[d].main_configs[fam];
 const avg = (runs, k) => mean(runs.map(r => r[k]).filter(v => v != null));
 
-// ---------------- tab ----------------
-document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => {
-  document.querySelectorAll('nav.tabs button').forEach(x => x.classList.toggle('on', x === b));
-  document.querySelectorAll('main section').forEach(s => s.classList.toggle('on', s.id === b.dataset.tab));
-  document.getElementById('data-bar').style.display = b.dataset.tab.startsWith('sim') ? '' : 'none';
-  window.scrollTo({ top: 0 });
-});
+// ---------------- navigasi (hash) ----------------
+const CRUMB = { beranda: ['Beranda'], 'sim-ga': ['Simulator', 'Genetic Algorithm'], 'sim-sa': ['Simulator', 'Simulated Annealing'], 'sim-hy': ['Simulator', 'Hybrid SA-GA'],
+  ringkasan: ['Hasil Eksperimen', 'Ringkasan'], eksplorasi: ['Hasil Eksperimen', 'Eksplorasi per konfigurasi'], sensitivitas: ['Hasil Eksperimen', 'Sensitivitas parameter'], metode: ['Metodologi & Referensi'] };
+function route() {
+  const target = document.getElementById(location.hash.slice(1) || 'beranda');
+  const sec = target && target.closest('main > section');
+  if (!sec) return;
+  const id = sec.id;
+  document.querySelectorAll('main > section').forEach(s => s.classList.toggle('on', s === sec));
+  document.querySelectorAll('.menu a[data-tab]').forEach(a => a.classList.toggle('on', a.dataset.tab === id));
+  document.querySelectorAll('.dd').forEach(d => { d.classList.toggle('on', !!d.querySelector(`[data-tab="${id}"]`)); d.classList.remove('open'); });
+  document.getElementById('data-bar').style.display = id.startsWith('sim') ? '' : 'none';
+  document.getElementById('crumb').innerHTML = ['<a href="#beranda">Beranda</a>', ...CRUMB[id].filter(x => x !== 'Beranda')].join('<span>/</span>');
+  document.body.classList.toggle('home', id === 'beranda');
+  if (target !== sec) setTimeout(() => target.scrollIntoView({ behavior: 'smooth' }), 50); else window.scrollTo({ top: 0 });
+}
+window.addEventListener('hashchange', route);
+document.querySelectorAll('.dd > button').forEach(b => b.onclick = e => { e.stopPropagation(); const d = b.parentElement, o = d.classList.contains('open'); document.querySelectorAll('.dd').forEach(x => x.classList.remove('open')); d.classList.toggle('open', !o); });
+document.addEventListener('click', () => document.querySelectorAll('.dd').forEach(x => x.classList.remove('open')));
+route();
+
+// animasi muncul saat di-scroll dan penghitung angka di beranda
+const IO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); IO.unobserve(e.target); } }), { threshold: .12 });
+document.querySelectorAll('.reveal').forEach(el => IO.observe(el));
+document.querySelectorAll('[data-count]').forEach(el => { const n = +el.dataset.count; let k = 0; const t = setInterval(() => { el.textContent = ++k; if (k >= n) clearInterval(t); }, 220); });
+
+// latar beranda: deretan kromosom 0/1 yang terus berubah (seleksi + mutasi), digambar di canvas
+(() => {
+  const cv = document.getElementById('hero-bits'); if (!cv) return;
+  const ctx = cv.getContext('2d'), S = 18, G = 4; let cols = 0, rows = 0, grid = [], hl = [];
+  const size = () => { cv.width = cv.clientWidth; cv.height = cv.clientHeight; cols = Math.ceil(cv.width / (S + G)); rows = Math.ceil(cv.height / (S + G)); grid = Array.from({ length: rows * cols }, () => ({ b: Math.random() < .5, a: Math.random() })); };
+  size(); window.addEventListener('resize', size);
+  const draw = () => {
+    if (!document.body.classList.contains('home')) return requestAnimationFrame(draw);
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    for (let k = 0; k < 6; k++) { const c = grid[Math.floor(Math.random() * grid.length)]; c.b = !c.b; c.a = 1; }
+    if (Math.random() < .03) hl = [Math.floor(Math.random() * rows), 60];
+    grid.forEach((c, i) => {
+      const r = Math.floor(i / cols), x = (i % cols) * (S + G), y = r * (S + G);
+      c.a = Math.max(.12, c.a * .985);
+      const lit = hl[1] > 0 && r === hl[0];
+      ctx.fillStyle = c.b ? `rgba(${lit ? '201,162,39' : '255,255,255'},${(lit ? .55 : .16) * c.a + .04})` : `rgba(255,255,255,${.03 + .04 * c.a})`;
+      ctx.fillRect(x, y, S, S);
+    });
+    if (hl[1] > 0) hl[1]--;
+    requestAnimationFrame(draw);
+  };
+  requestAnimationFrame(draw);
+})();
 
 // ---------------- ringkasan ----------------
 let sumMetric = 'F1';
@@ -213,12 +255,13 @@ window.READY = (async () => {
   const get = n => fetch(`data/${n}.json`).then(r => r.json());
   OVERALL = await get('overall');
   for (const d of DS) DATA[d] = await get(d);
-  Chart.defaults.font.family = '"Segoe UI",system-ui,sans-serif';
+  Chart.defaults.font.family = 'Inter,"Segoe UI",system-ui,sans-serif';
   Chart.defaults.color = '#3c4a50';
   renderSummary();
   setControls(mainOf('D1', 'RF-GA')); setControls(mainOf('D1', 'RF-SA'));
   renderExplorer();
   renderSensFactors(); renderSens();
   renderManual();
+  const sp = document.getElementById('splash'); setTimeout(() => sp.classList.add('hide'), 600); setTimeout(() => sp.remove(), 1500);
 })().catch(e => {
-  console.error(e); document.querySelector('main').insertAdjacentHTML('afterbegin', `<div class="note">Gagal memuat data: ${e.message}. Buka lewat server (GitHub Pages atau python -m http.server), bukan langsung dari file.</div>`); });
+  console.error(e); document.getElementById('splash')?.remove(); document.querySelector('main').insertAdjacentHTML('afterbegin', `<div class="note">Gagal memuat data: ${e.message}. Buka lewat server (GitHub Pages atau python -m http.server), bukan langsung dari file.</div>`); });

@@ -1,9 +1,13 @@
 # Seleksi variabel churn: RF, EFI, SA, GA, dan hybrid SA-GA
 
-Website statis hasil Project Final KSI. Isinya:
+Website statis hasil Project Final KSI, dengan menu:
 
-- **Simulator GA, SA, dan hybrid SA-GA**: semua hyperparameter bisa diatur lewat slider (dengan penanda nilai optimal), lalu prosesnya diikuti langkah demi langkah dengan animasi kromosom: seleksi, crossover, mutasi, dan generasi baru untuk GA; tetangga, Δ, peluang terima, dan keputusan untuk SA; pool, klaster KMeans, perbaikan SA, dan GA adaptif untuk hybrid. Setiap run disimpan agar pengaruh perubahan parameter bisa dibandingkan. Data bisa dipilih dari D1-D4 atau diunggah sebagai CSV. Fitness di browser memakai regresi logistik.
-- **Hasil eksperimen**: ringkasan lima metode, eksplorasi per konfigurasi, sensitivitas parameter, dan metodologi.
+- **Beranda**: latar belakang (mengapa data churn perlu seleksi variabel), alur penelitian, lima metode, temuan utama, dan cara memakai simulator.
+- **Simulator** (GA, SA, hybrid SA-GA): semua hyperparameter bisa diatur dengan penanda nilai optimal. Prosesnya diikuti langkah demi langkah dengan animasi kromosom, dan setiap run disimpan untuk dibandingkan. Data dipilih dari D1-D4 atau diunggah sebagai CSV.
+- **Hasil eksperimen**: ringkasan, eksplorasi per konfigurasi, dan sensitivitas parameter.
+- **Metodologi & Referensi**: rumus, sumber parameter, contoh langkah dari log, dan paper penunjang.
+
+Fitness di simulator memakai Random Forest yang mengikuti RF proxy eksperimen (50 pohon, max_features sqrt, class weight balanced, inner CV). Supaya cepat, split dicari pada fitur yang sudah dibinning (maksimal 32 bin) dan evaluasi dibagi ke beberapa Web Worker paralel (`worker.js`). Logika SA/GA/hybrid ada di `engine.js`, sedangkan tampilan simulator di `sim.js`.
 
 Folder `data/` diekspor oleh `tools/export_website_data.py` di repository project: hasil agregat, log fitness, dan sampel stratified 1.500 baris per dataset publik (tanpa kolom ID) untuk simulator.
 

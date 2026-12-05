@@ -22,8 +22,9 @@ const SPEC = {
     { id: 'rows', label: 'Jumlah baris dipakai', min: 300, max: 1500, step: 100, help: 'Sampel acak stratified. Lebih banyak baris = fitness lebih stabil tapi lebih lambat.' },
     { id: 'alpha', label: 'alpha (bobot error)', min: .5, max: 1, step: .01, help: 'F(S) = alpha·E(S) + (1-alpha)·|S|/p. Makin kecil alpha, makin kuat dorongan memakai sedikit variabel.' },
     { id: 'err', label: 'Ukuran error E(S)', choice: 'err', help: '1 - accuracy mengikuti GRAS. Balanced accuracy atau F1 lebih peka pada kelas churn yang sedikit.' },
+    { id: 'trees', label: 'Jumlah pohon RF fitness', min: 10, max: 150, step: 10, help: 'RF proxy eksperimen memakai 50 pohon (max_features sqrt, min_samples_leaf 1). Lebih sedikit pohon = lebih cepat tapi fitness lebih berisik.' },
     { id: 'k', label: 'Inner fold', min: 2, max: 5, step: 1, help: 'Banyaknya fold cross-validation untuk menghitung E(S).' },
-    { id: 'cw', label: 'Class weight', choice: 'cw', help: 'Eksperimen memakai balanced. Pada regresi logistik, balanced menaikkan recall churn tetapi menurunkan accuracy, jadi coba pasangkan dengan balanced accuracy atau F1.' },
+    { id: 'cw', label: 'Class weight', choice: 'cw', help: 'Balanced memberi bobot lebih besar pada pelanggan churn, sama seperti RF proxy eksperimen.' },
     { id: 'seed', label: 'Seed acak', min: 1, max: 999, step: 1, help: 'Seed sama + parameter sama = hasil sama.' },
   ],
   ga: [
@@ -69,7 +70,7 @@ const SPEC = {
 const CODE = { '1P': 'one_point', '2P': 'two_point', 'UNI': 'uniform', 'TOUR': 'tournament', 'ROUL': 'roulette', 'RANK': 'rank' };
 function optimal(algo) {
   const mc = SIM.dsId && DATA[SIM.dsId] ? DATA[SIM.dsId].main_configs : { 'RF-GA': 'RF-GA-2P-TOUR', 'RF-SA': 'RF-SA-geometric-calibrated' };
-  if (algo === 'data') return { rows: 1000, alpha: .99, err: 'acc', k: 3, cw: 1, seed: 42 };
+  if (algo === 'data') return { rows: 1000, trees: 50, alpha: .99, err: 'acc', k: 3, cw: 1, seed: 42 };
   if (algo === 'ga') { const [, , c, s] = mc['RF-GA'].split('-'); return { pop: 30, gen: 20, sel: CODE[s], K: 3, cx: CODE[c], pc: .8, pm: .2, elit: 1, init: .5 }; }
   if (algo === 'sa') { const [, , sc, t] = mc['RF-SA'].split('-'); return { iter: 50, sched: sc, rate: .93, t0mode: t, T0: .05, p0: .5, probes: 10, Tmin: .001, acc: 'boltzmann', nflip: 1, init: .5 }; }
   return { K0: 4, pop: 30, nsa: 30, saIter: 20, saRate: .93, gen: 50, sel: 'roulette', cx: 'uniform', pcMax: .85, pcMin: .7, pmMin: .01, pmMax: .15, elit: 1 };
@@ -89,7 +90,7 @@ function renderParams(algo) {
   }).join('');
   root.querySelectorAll('.prm').forEach(el => {
     const id = el.dataset.id, s = SPEC[algo].find(x => x.id === id);
-    const set = v => { SIM[algo][id] = v; if (algo === 'data') { SIM.enc = null; SIM.fitCache = {}; } renderParams(algo); markDirty(algo); };
+    const set = v => { SIM[algo][id] = v;  renderParams(algo); markDirty(algo); };
     el.querySelectorAll('.seg button').forEach(b => b.onclick = () => set(isNaN(+b.dataset.v) ? b.dataset.v : +b.dataset.v));
     const r = el.querySelector('input[type=range]');
     if (r) {
@@ -114,11 +115,11 @@ function updateCost(algo) {
 // ================= data =================
 const SIM = { dsId: 'D1', raw: null, csv: null, enc: null, fitCache: {}, hist: { ga: [], sa: [], hy: [] } };
 async function loadDataset(id) {
-  SIM.dsId = id.startsWith('D') ? id : null; SIM.enc = null; SIM.fitCache = {};
+  SIM.dsId = id.startsWith('D') ? id : null;
   if (SIM.dsId) {
     SIM.raw = await fetch(`data/sample_${id}.json`).then(r => r.json());
     const vt = DATA[id].var_types;
-    SIM.dataOpt = { target: SIM.raw.head.length - 1, pos: '1', vars: [...Array(SIM.raw.head.length - 1).keys()], catVars: new Set([...(vt.categorical || []), ...(vt.frequency || [])]) };
+    SIM.dataOpt = { target: SIM.raw.head.length - 1, pos: '1', vars: [...Array(SIM.raw.head.length - 1).keys()], catVars: [...(vt.categorical || []), ...(vt.frequency || [])] };
     $('#csv-box').style.display = 'none';
     $('#data-info').innerHTML = `<b>${DATA[id].name}</b>: sampel ${SIM.raw.rows.length.toLocaleString('id-ID')} dari ${DATA[id].n.toLocaleString('id-ID')} pelanggan, ${DATA[id].p} variabel, churn ${fx(DATA[id].churn_pct, 1)}%.`;
   } else { $('#csv-box').style.display = ''; SIM.raw = SIM.csv; csvTarget(); }
@@ -145,18 +146,36 @@ function csvTarget() {
   $('#data-info').innerHTML = `<b>${SIM.csvName}</b>: ${rows.length.toLocaleString('id-ID')} baris, ${head.length} kolom.`;
 }
 function csvOpt() {
-  SIM.enc = null; SIM.fitCache = {};
   SIM.dataOpt = { target: +$('#csv-target').value, pos: $('#csv-pos').value, vars: [...document.querySelectorAll('#csv-vars input:checked')].map(i => +i.value) };
 }
-function ensureEnc() {
+// Fitness Random Forest dihitung oleh beberapa Web Worker paralel; logika SA/GA (ringan) tetap di thread utama.
+const NW = Math.max(2, Math.min(8, (navigator.hardwareConcurrency || 4) - 1));
+const POOL = Array.from({ length: NW }, () => new Worker('worker.js?v=5')), BUSYW = Array(NW).fill(false), QUEUE = [], PENDING = new Map();
+let JOB = 0;
+POOL.forEach((w, k) => w.onmessage = ({ data: m }) => {
+  const j = PENDING.get(m.id); PENDING.delete(m.id); BUSYW[k] = false;
+  if (m.err) j.rej(new Error(m.err)); else j.res(m.v); pump();
+});
+function pump() { for (let k = 0; k < NW && QUEUE.length; k++) if (!BUSYW[k]) { const j = QUEUE.shift(); BUSYW[k] = true; PENDING.set(j.msg.id, j); POOL[k].postMessage(j.msg); } }
+const dispatch = msg => new Promise((res, rej) => { QUEUE.push({ msg: { ...msg, id: ++JOB }, res, rej }); pump(); });
+const toAll = msg => Promise.all(POOL.map(w => new Promise((res, rej) => { const id = ++JOB; PENDING.set(id, { res, rej }); w.postMessage({ ...msg, id }); })));
+function dataKey() { const d = SIM.data, o = SIM.dataOpt; return JSON.stringify([SIM.dsId || SIM.csvName, o.target, o.pos, o.vars, d.rows, d.k, d.seed]); }
+async function ensurePrep() {
   if (!SIM.raw) throw new Error('Belum ada data. Unggah CSV atau pilih D1 sampai D4.');
   if (SIM.dataOpt.vars.length < 2) throw new Error('Pilih minimal 2 variabel.');
-  if (!SIM.enc) SIM.enc = Engine.prepare(SIM.raw, { ...SIM.dataOpt, maxRows: SIM.data.rows, k: SIM.data.k, seed: SIM.data.seed });
+  const key = dataKey();
+  if (SIM.prepKey !== key) {
+    const d = SIM.data, [meta] = await toAll({ type: 'prep', key, raw: SIM.raw, prep: { ...SIM.dataOpt, maxRows: d.rows, k: d.k, seed: d.seed } });
+    SIM.enc = meta; SIM.prepKey = key; SIM.fitCache = {};
+  }
   return SIM.enc;
 }
+const fitOpt = () => { const d = SIM.data; return { alpha: d.alpha, err: d.err, cw: !!d.cw, trees: d.trees }; };
 function getFit() {
-  const d = SIM.data, key = `${d.alpha}|${d.err}|${d.cw}`;
-  return SIM.fitCache[key] || (SIM.fitCache[key] = Engine.makeFitness(SIM.enc, { alpha: d.alpha, err: d.err, cw: !!d.cw }));
+  const fo = fitOpt(), k = JSON.stringify(fo);
+  if (SIM.fitCache[k]) return SIM.fitCache[k];
+  const cache = new Map(), f = mask => { const key = mask.join(''); if (!cache.has(key)) { f.evals++; cache.set(key, dispatch({ type: 'fit', mask, fit: fo })); } return cache.get(key); };
+  f.evals = 0; return (SIM.fitCache[k] = f);
 }
 
 // ================= tampilan kromosom =================
@@ -244,7 +263,7 @@ function gaViewer(root, tr, P, onMove) {
           return `<div class="selrow">${head}<div class="sel-m">${mid}</div><div class="sel-r">${bits(old[sx.win].m, { stagger: true })}<span class="muted">induk terpilih ${lbl(sx.win)}</span></div></div>`;
         }));
         const ex = P.sel === 'tournament'
-          ? `Untuk setiap induk, <b>K = ${P.K}</b> individu diambil acak sebagai peserta. Peserta dengan <b>fitness terkecil</b> menang (kuning) dan menjadi induk. Dua turnamen menghasilkan satu pasangan induk.`
+          ? `Untuk setiap induk, <b>K = ${P.K}</b> individu diambil acak sebagai peserta. Peserta dengan <b>fitness terkecil</b> menang (emas) dan menjadi induk. Dua turnamen menghasilkan satu pasangan induk.`
           : P.sel === 'roulette' ? `Roda dibagi sesuai peluang yang sebanding dengan <b>1/fitness</b>, jadi kromosom dengan fitness kecil mendapat potongan lebih lebar. Bilangan acak u (penunjuk) menentukan potongan yang terpilih.`
           : `Setiap kromosom diberi bobot menurut peringkat: terbaik ${n}, terburuk 1. Peluang terpilih = bobot / jumlah bobot, lalu bilangan acak u menunjuk potongan roda.`;
         return { explain: ex + (P.elit ? ` Elitisme mengisi ${P.elit} tempat, sisanya ${P.pop - P.elit} diisi anak dari ${T.pairs.length} pasangan.` : ''), html: rows.join('') + more(T.pairs), after: bindMore };
@@ -262,14 +281,14 @@ function gaViewer(root, tr, P, onMove) {
             <span class="tag">Anak 2</span>${bits(pr.kids[1].before, { from: pr.kids[1].from, stagger: true, cut })}</div></div>`;
         });
         const how = P.cx === 'one_point' ? 'satu titik potong dipilih acak, lalu bagian setelah titik itu ditukar antarinduk' : P.cx === 'two_point' ? 'dua titik potong dipilih acak, lalu bagian di antara keduanya ditukar' : 'setiap bit ditukar dengan peluang 0,5';
-        return { explain: `Untuk setiap pasangan diambil bilangan acak u. Jika u &lt; pc, ${how}. Warna biru berasal dari induk 1 dan kuning dari induk 2, sehingga terlihat gen mana yang diwarisi anak.`, html: rows.join('') + more(T.pairs), after: bindMore };
+        return { explain: `Untuk setiap pasangan diambil bilangan acak u. Jika u &lt; pc, ${how}. Warna hijau berasal dari induk 1 dan merah marun dari induk 2, sehingga terlihat gen mana yang diwarisi anak.`, html: rows.join('') + more(T.pairs), after: bindMore };
       }
       if (s === 3) {
         const rows = pairLim(T.pairs).flatMap((pr, k) => pr.kids.map((kd, ci) => `<div class="mutrow"><div class="cx-h"><b>Pasangan ${k + 1}, anak ${ci + 1}</b>
             <span class="badge ${kd.flips.length ? 'red' : 'gray'}">${kd.flips.length ? `${kd.flips.length} bit berubah: ${kd.flips.map(j => `${j + 1} (${SIM.enc.names[j]})`).join(', ')}` : 'tidak ada bit berubah'}</span>
             ${pr.kept[ci] ? '' : '<span class="badge gray">tidak masuk, populasi sudah penuh</span>'}</div>
             <div class="cx-grid"><span class="tag">Sebelum</span>${bits(kd.before)}<span class="tag">Sesudah</span>${bits(kd.after, { flips: kd.flips })}</div></div>`));
-        return { explain: `Setiap bit anak dibalik (0 ↔ 1) dengan peluang <b>pm = ${fx(T.pairs[0].pm, 3)}</b>${T.pairs[0].better != null ? ' (adaptif)' : ''}. Dengan ${p} bit, rata-rata ${fx(T.pairs[0].pm * p, 1)} bit berubah per anak. Bit merah adalah bit yang terbalik. Jika semua bit menjadi 0, satu bit acak diubah ke 1 agar subset tidak kosong.`, html: rows.join('') + more(T.pairs), after: bindMore };
+        return { explain: `Setiap bit anak dibalik (0 ↔ 1) dengan peluang <b>pm = ${fx(T.pairs[0].pm, 3)}</b>${T.pairs[0].better != null ? ' (adaptif)' : ''}. Dengan ${p} bit, rata-rata ${fx(T.pairs[0].pm * p, 1)} bit berubah per anak. Bit berbingkai emas adalah bit yang terbalik. Jika semua bit menjadi 0, satu bit acak diubah ke 1 agar subset tidak kosong.`, html: rows.join('') + more(T.pairs), after: bindMore };
       }
       if (s === 4) return { explain: `Generasi baru disusun dari ${P.elit} elit dan anak hasil mutasi, lalu fitness setiap kromosom dihitung lewat inner cross-validation dan populasi diurutkan lagi.`,
         html: popTable(nw, x => x.o.elite != null ? `<span class="badge amber">elit dari ${lbl(x.o.elite)}</span>` : `<span class="badge">anak ${x.o.child + 1} pasangan ${x.o.pair + 1}</span>`) };
@@ -301,7 +320,7 @@ function saViewer(root, tr, P, onMove) {
         `<div class="sablk"><h4>1. Solusi saat ini</h4>${bits(S.cur, { stagger: s === 0 })}<p>f(sekarang) = <b>${fx(S.fcur)}</b>, ${S.cur.reduce((a, b) => a + b, 0)} variabel. Temperatur T<sub>${S.k}</sub> = <b>${fx(S.T, 5)}</b>.</p></div>`,
         `<div class="sablk"><h4>2. Tetangga</h4>${bits(S.nb, { flips: S.flips })}<p>${flipTxt}. f(tetangga) = <b>${fx(S.fn)}</b>.</p></div>`,
         `<div class="sablk"><h4>3. Selisih</h4><p class="big">Δ = ${fx(S.fn)} − ${fx(S.fcur)} = <b class="${S.d <= 0 ? 'txt-green' : 'txt-red'}">${S.d > 0 ? '+' : ''}${fx(S.d, 5)}</b></p><p>${S.d < 0 ? 'Tetangga lebih baik.' : S.d === 0 ? 'Fitness sama.' : 'Tetangga lebih buruk, tetapi masih mungkin diterima.'}</p></div>`,
-        `<div class="sablk"><h4>4. Peluang diterima</h4><p>${probTxt}</p><div class="pbar"><i style="width:${S.prob * 100}%"></i><span class="ptr" style="--u:${S.u * 100}%"></span></div><p class="muted">Bilangan acak u = ${fx(S.u, 4)} (penunjuk hitam). Diterima bila u &lt; P.</p></div>`,
+        `<div class="sablk"><h4>4. Peluang diterima</h4><p>${probTxt}</p><div class="pbar"><i style="width:${S.prob * 100}%"></i><span class="ptr" style="--u:${S.u * 100}%"></span></div><p class="muted">Bilangan acak u = ${fx(S.u, 4)} (penunjuk merah marun). Diterima bila u &lt; P.</p></div>`,
         `<div class="sablk"><h4>5. Keputusan</h4><div class="stamp ${S.acc ? 'ok' : 'no'}">${S.acc ? 'DITERIMA' : 'DITOLAK'}</div><p>${S.acc ? 'Tetangga menjadi solusi saat ini.' : 'Solusi saat ini tidak berubah.'} ${S.improved ? `<span class="badge amber">best baru: ${fx(S.fb)}</span>` : `Best tetap ${fx(S.fb)}.`}</p></div>`,
       ];
       const ex = [`Iterasi ${S.k}. SA menyimpan satu solusi dan mencoba memperbaikinya selangkah demi selangkah.`,
@@ -332,7 +351,7 @@ function hyViewer(root, tr, P, onMove) {
         html: `<div class="poplist">${tr.chosen.map((i, q) => `<div class="poprow" style="animation-delay:${q * 30}ms"><span class="pid" style="border-left:4px solid ${hue(tr.pool[i].cl)}">${lbl(q)}</span>${bits(tr.pool[i].m)}<b class="fval">${fx(tr.pool[i].f)}</b><span class="org"><span class="badge">klaster ${tr.pool[i].cl + 1}</span></span></div>`).join('')}</div>` };
       if (s === 2) {
         const b0 = Math.min(...tr.sa.map(x => x.before.f)), b1 = Math.min(...tr.sa.map(x => x.after.f)), mx = Math.max(...tr.sa.map(x => x.before.f));
-        return { explain: `${Math.min(P.nsa, P.pop)} individu pertama diperbaiki SA masing-masing ${P.saIter} iterasi (geometric r = ${fv(P.saRate)}, T0 = 2p, penerimaan SAGA). Terbaik sebelum SA ${fx(b0)}, sesudah SA <b>${fx(b1)}</b>. Bit merah adalah bit yang diubah SA.`,
+        return { explain: `${Math.min(P.nsa, P.pop)} individu pertama diperbaiki SA masing-masing ${P.saIter} iterasi (geometric r = ${fv(P.saRate)}, T0 = 2p, penerimaan SAGA). Terbaik sebelum SA ${fx(b0)}, sesudah SA <b>${fx(b1)}</b>. Bit berbingkai emas adalah bit yang diubah SA.`,
           html: `<div class="poplist">${tr.sa.map((x, q) => `<div class="poprow sa2" style="animation-delay:${q * 40}ms"><span class="pid">${lbl(q)}</span>${bits(x.after.m, { diff: x.before.m })}
             <span class="dbar"><i class="b" style="width:${100 * x.before.f / mx}%"></i><i class="a" style="width:${100 * x.after.f / mx}%"></i></span><b class="fval">${fx(x.before.f)} → ${fx(x.after.f)}</b></div>`).join('')}</div>` };
       }
@@ -346,24 +365,31 @@ function hyViewer(root, tr, P, onMove) {
 
 // ================= menjalankan =================
 const VIEW = {};
+let BUSY = false;
 async function run(algo) {
+  if (BUSY) { $(`#${algo}-cost`).textContent = 'Tunggu, simulasi lain sedang berjalan.'; return; }
   const btn = $(`#${algo}-run`), bar = $(`#${algo}-prog`);
-  btn.disabled = true; btn.classList.remove('pulse'); bar.style.display = ''; bar.firstElementChild.style.width = '0%';
+  BUSY = true; btn.disabled = true; btn.classList.remove('pulse'); bar.style.display = ''; bar.firstElementChild.style.width = '0%';
   try {
-    const E = ensureEnc(), fit = getFit(), r = Engine.rng(SIM.data.seed * 31 + algo.length), P = { ...SIM[algo] }, ev0 = fit.evals, t0 = performance.now();
+    let P = { ...SIM[algo] };
+    if (algo === 'sa') P = { ...P, T0: P.t0mode === 'manual' ? P.T0 : null };
+    if (algo === 'hy') P = { ...P, nsa: Math.min(P.nsa, P.pop) };
+    const E = await ensurePrep(), fit = getFit(), ev0 = fit.evals, t0 = performance.now(), r = Engine.rng(SIM.data.seed * 31 + algo.length);
     const prog = f => { bar.firstElementChild.style.width = (f * 100).toFixed(0) + '%'; };
     let tr;
     if (algo === 'ga') tr = await Engine.runGA(fit, E.p, P, r, prog);
-    if (algo === 'sa') tr = await Engine.runSA(fit, E.p, { ...P, T0: P.t0mode === 'manual' ? P.T0 : null }, r, prog);
-    if (algo === 'hy') tr = await Engine.runHybrid(fit, E.p, { ...P, nsa: Math.min(P.nsa, P.pop) }, r, prog);
-    const res = { best: tr.best, fb: tr.fb, test: Engine.testEval(E, tr.best, !!SIM.data.cw), evals: fit.evals - ev0, time: (performance.now() - t0) / 1000 };
+    if (algo === 'sa') tr = await Engine.runSA(fit, E.p, P, r, prog);
+    if (algo === 'hy') tr = await Engine.runHybrid(fit, E.p, { ...P, seed: SIM.data.seed }, r, prog);
+    const test = await dispatch({ type: 'test', mask: tr.best, fit: fitOpt() });
+    const res = { best: tr.best, fb: tr.fb, test, evals: fit.evals - ev0, time: (performance.now() - t0) / 1000 };
     const curve = algo === 'sa' ? [tr.calib.f0, ...tr.steps.map(s => s.fb)] : (algo === 'hy' ? tr.ga : tr).gens.map(g => g[0].f);
     const op = optimal(algo), diff = SPEC[algo].filter(s => P[s.id] != op[s.id] && (!s.show || s.show(P))).map(s => `${s.label.split(' (')[0]} = ${optLabel(algo, s.id, P[s.id])}`);
     const dd = optimal('data'), ddiff = SPEC.data.filter(s => SIM.data[s.id] != dd[s.id]).map(s => `${s.label.split(' (')[0]} = ${optLabel('data', s.id, SIM.data[s.id])}`);
     SIM.hist[algo].push({ n: SIM.hist[algo].length + 1, ds: SIM.dsId || SIM.csvName, label: [...diff, ...ddiff].join('; ') || 'nilai optimal', curve, res });
     show(algo, tr, P, res);
-  } catch (e) { $(`#${algo}-out`).innerHTML = `<div class="note">${e.message}</div>`; console.error(e); }
-  btn.disabled = false; bar.style.display = 'none';
+    updateCost(algo);
+  } catch (e) { $(`#${algo}-cost`).innerHTML = `<span class="txt-red">${e.message}</span>`; console.error(e); }
+  BUSY = false; btn.disabled = false; bar.style.display = 'none';
 }
 function show(algo, tr, P, res) {
   $(`#${algo}-empty`).style.display = 'none'; $(`#${algo}-result`).style.display = '';
@@ -375,21 +401,21 @@ function show(algo, tr, P, res) {
     const G = algo === 'hy' ? tr.ga : tr;
     const mk = g => G.gens.map((_, i) => i === g ? 7 : 0);
     const c = chart(C('conv'), { type: 'line', data: { labels: G.gens.map((_, i) => i), datasets: [
-      { label: 'Terbaik', data: G.gens.map(x => x[0].f), borderColor: '#12306b', backgroundColor: '#f4a62a', pointRadius: mk(1), pointHoverRadius: 6 },
-      { label: 'Rata-rata', data: G.gens.map(x => x.reduce((s, y) => s + y.f, 0) / x.length), borderColor: '#f4a62a', pointRadius: 0 },
-      { label: 'Terburuk', data: G.gens.map(x => x.at(-1).f), borderColor: '#c3cad6', pointRadius: 0 }] },
+      { label: 'Terbaik', data: G.gens.map(x => x[0].f), borderColor: '#0b5d4b', backgroundColor: '#b08d57', pointBackgroundColor: '#b08d57', pointRadius: mk(1), pointHoverRadius: 6 },
+      { label: 'Rata-rata', data: G.gens.map(x => x.reduce((s, y) => s + y.f, 0) / x.length), borderColor: '#b08d57', pointRadius: 0 },
+      { label: 'Terburuk', data: G.gens.map(x => x.at(-1).f), borderColor: '#c9c3b8', pointRadius: 0 }] },
       options: { maintainAspectRatio: false, animation: { duration: 400 }, interaction: { mode: 'index', intersect: false }, scales: { x: { title: { display: true, text: 'Generasi' } }, y: { title: { display: true, text: 'Fitness' } } } } });
     const move = g => { c.data.datasets[0].pointRadius = mk(g); c.update('none'); };
     VIEW[algo] = algo === 'ga' ? gaViewer($('#ga-flow'), tr, P, g => move(g)) : hyViewer($('#hy-flow'), tr, P, (s, g) => g != null && move(g));
   } else {
     const k = tr.steps.map(s => s.k), mk = g => [0, ...k].map(i => i === g ? 7 : 0);
     const c = chart(C('conv'), { type: 'line', data: { labels: [0, ...k], datasets: [
-      { label: 'Best', data: [tr.calib.f0, ...tr.steps.map(s => s.fb)], borderColor: '#12306b', backgroundColor: '#f4a62a', pointRadius: mk(1), stepped: true },
-      { label: 'Solusi saat ini', data: [tr.calib.f0, ...tr.steps.map(s => s.acc ? s.fn : s.fcur)], borderColor: '#f4a62a', pointRadius: 2, borderWidth: 1.5 }] },
+      { label: 'Best', data: [tr.calib.f0, ...tr.steps.map(s => s.fb)], borderColor: '#0b5d4b', backgroundColor: '#b08d57', pointBackgroundColor: '#b08d57', pointRadius: mk(1), stepped: true },
+      { label: 'Solusi saat ini', data: [tr.calib.f0, ...tr.steps.map(s => s.acc ? s.fn : s.fcur)], borderColor: '#b08d57', pointRadius: 2, borderWidth: 1.5 }] },
       options: { maintainAspectRatio: false, animation: { duration: 400 }, interaction: { mode: 'index', intersect: false }, scales: { x: { title: { display: true, text: 'Iterasi' } }, y: { title: { display: true, text: 'Fitness' } } } } });
     chart(C('temp'), { type: 'line', data: { labels: k, datasets: [
-      { label: 'Temperatur', data: tr.steps.map(s => s.T), borderColor: '#d64545', pointRadius: 0, yAxisID: 'y' },
-      { label: 'Peluang terima', data: tr.steps.map(s => s.prob), borderColor: '#12306b', pointRadius: 2, showLine: false, yAxisID: 'y2' }] },
+      { label: 'Temperatur', data: tr.steps.map(s => s.T), borderColor: '#8c1d40', pointRadius: 0, yAxisID: 'y' },
+      { label: 'Peluang terima', data: tr.steps.map(s => s.prob), borderColor: '#0b5d4b', backgroundColor: '#0b5d4b', pointRadius: 2, showLine: false, yAxisID: 'y2' }] },
       options: { maintainAspectRatio: false, scales: { x: { title: { display: true, text: 'Iterasi' } }, y: { title: { display: true, text: 'T' } }, y2: { position: 'right', min: 0, max: 1.05, grid: { display: false }, title: { display: true, text: 'P(terima)' } } } } });
     const pos = tr.calib.probes.filter(x => x.d > 0);
     $('#sa-t0').innerHTML = P.t0mode === 'calibrated'
@@ -401,7 +427,7 @@ function show(algo, tr, P, res) {
   renderHist(algo);
 }
 function renderHist(algo) {
-  const H = SIM.hist[algo], pal = ['#12306b', '#f4a62a', '#1f9d6b', '#d64545', '#7b5cd6', '#2a9dc4', '#8a6d3b', '#e05fa5'];
+  const H = SIM.hist[algo], pal = ['#0b5d4b', '#b08d57', '#3f7fbf', '#8c1d40', '#7b5cd6', '#2a9dc4', '#8a6d3b', '#e05fa5'];
   const last = H.slice(-8);
   chart(`ch-${algo}-hist`, { type: 'line', data: { labels: [...Array(Math.max(...last.map(h => h.curve.length))).keys()],
     datasets: last.map((h, i) => ({ label: `Run ${h.n}`, data: h.curve, borderColor: pal[i % 8], pointRadius: 0, borderWidth: i === last.length - 1 ? 3 : 1.5 })) },

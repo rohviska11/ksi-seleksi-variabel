@@ -1,6 +1,6 @@
-// Mesin simulasi SA, GA, dan hybrid SA-GA di browser, dengan jejak setiap langkah untuk animasi.
-// Rumus mengikuti src/ksi_fs/{sa,ga,hybrid}.py. Classifier fitness: regresi logistik
-// (shortcut: RF di browser terlalu lambat untuk ratusan evaluasi fitness; ganti ke RF di Web Worker bila perlu setara).
+// Mesin simulasi SA, GA, dan hybrid SA-GA, dengan jejak setiap langkah untuk animasi. Dijalankan di Web Worker.
+// Rumus mengikuti src/ksi_fs/{sa,ga,hybrid}.py. Fitness memakai Random Forest seperti RF proxy eksperimen;
+// shortcut: split dicari pada fitur yang dibinning (<= 32 bin), bukan semua nilai unik seperti scikit-learn.
 const Engine = (() => {
   function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   const shuffle = (a, r) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -54,27 +54,61 @@ const Engine = (() => {
     for (let i = 0; i < rows.length; i++) for (let j = 0; j < D; j++) X[i * D + j] = cols[j](i);
     const fold = new Int8Array(rows.length).fill(-1);
     [0, 1].forEach(c => shuffle(tr.filter(i => y[i] === c), r).forEach((i, n) => fold[i] = n % o.k));
-    return { X, y, D, blocks, tr, te, fold, k: o.k, p: blocks.length, names: blocks.map(b => b.name), n: rows.length };
+    // binning kuantil (maks. 32 bin) dari data latih, dipakai RF untuk mencari split dengan cepat
+    const N = rows.length, Xc = new Uint8Array(N * D);   // kolom-mayor: Xc[j * N + i]
+    for (let j = 0; j < D; j++) {
+      const v = tr.map(i => X[i * D + j]).sort((a, b) => a - b), cuts = [];
+      for (let q = 1; q < 32; q++) { const c = v[Math.floor(q * v.length / 32)]; if (c !== cuts.at(-1) && c > v[0]) cuts.push(c); }
+      for (let i = 0; i < N; i++) { const x = X[i * D + j]; let lo = 0, hi = cuts.length; while (lo < hi) { const m = (lo + hi) >> 1; if (cuts[m] <= x) lo = m + 1; else hi = m; } Xc[j * N + i] = lo; }
+    }
+    return { Xc, y, D, blocks, tr, te, fold, k: o.k, p: blocks.length, names: blocks.map(b => b.name), n: rows.length };
   }
 
-  function fitLR(E, idx, cols, cw) {
-    const { X, y, D } = E, m = cols.length, n = idx.length, w = new Float64Array(m + 1), g = new Float64Array(m + 1);
+  // Random Forest berbasis histogram (fitur sudah dibinning <= 32 bin dari data latih), mengikuti RF proxy
+  // eksperimen: bootstrap, max_features = sqrt, min_samples_leaf = 1, gini, class_weight balanced opsional.
+  function fitRF(E, idx, cols, o) {
+    const { Xc, y, n: N } = E, r = rng(o.seed || 7), n = idx.length;
     let n1 = 0; for (const i of idx) n1 += y[i];
-    const bal = cw && n1 > 0 && n1 < n, w1 = bal ? n / (2 * n1) : 1, w0 = bal ? n / (2 * (n - n1)) : 1;
-    for (let it = 0; it < 60; it++) {
-      g.fill(0);
-      for (const i of idx) {
-        let z = w[m]; const o = i * D; for (let j = 0; j < m; j++) z += w[j] * X[o + cols[j]];
-        const e = (1 / (1 + Math.exp(-z)) - y[i]) * (y[i] ? w1 : w0);
-        for (let j = 0; j < m; j++) g[j] += e * X[o + cols[j]]; g[m] += e;
+    const w1 = o.cw && n1 ? n / (2 * n1) : 1, w0 = o.cw && n - n1 ? n / (2 * (n - n1)) : 1;
+    const mtry = Math.max(1, Math.floor(Math.sqrt(cols.length))), h0 = new Float64Array(33), h1 = new Float64Array(33);
+    const S = new Int32Array(n), pool = Int32Array.from(cols), cap = 2 * n + 1, trees = [];
+    const stA = new Int32Array(cap), stB = new Int32Array(cap), stId = new Int32Array(cap);
+    for (let t = 0; t < o.trees; t++) {
+      for (let q = 0; q < n; q++) S[q] = idx[Math.floor(r() * n)];   // bootstrap
+      const feat = new Int32Array(cap).fill(-1), thr = new Int32Array(cap), left = new Int32Array(cap), right = new Int32Array(cap), val = new Float64Array(cap);
+      let nn = 1, sp = 0; stA[0] = 0; stB[0] = n; stId[0] = 0; sp = 1;
+      while (sp) {
+        sp--; const a = stA[sp], b = stB[sp], id = stId[sp];
+        let c0 = 0, c1 = 0; for (let k = a; k < b; k++) { if (y[S[k]]) c1 += w1; else c0 += w0; }
+        val[id] = c1 / (c0 + c1);
+        if (!c0 || !c1 || b - a < 2) continue;
+        const tot = c0 + c1, pg = 1 - (c0 / tot) ** 2 - (c1 / tot) ** 2;
+        let best = 1e-12, bf = -1, bt = 0;
+        for (let q = 0; q < mtry; q++) {
+          const k2 = q + Math.floor(r() * (pool.length - q)), f = pool[k2]; pool[k2] = pool[q]; pool[q] = f;
+          const base = f * N; h0.fill(0); h1.fill(0); let mx = 0;
+          for (let k = a; k < b; k++) { const i = S[k], bin = Xc[base + i]; if (y[i]) h1[bin] += w1; else h0[bin] += w0; if (bin > mx) mx = bin; }
+          let l0 = 0, l1 = 0;
+          for (let bin = 0; bin < mx; bin++) {
+            l0 += h0[bin]; l1 += h1[bin]; const lt = l0 + l1, rt = tot - lt; if (lt <= 0 || rt <= 0) continue;
+            const r0 = c0 - l0, r1 = c1 - l1, g = (lt - (l0 * l0 + l1 * l1) / lt + rt - (r0 * r0 + r1 * r1) / rt) / tot;
+            if (pg - g > best) { best = pg - g; bf = f; bt = bin; }
+          }
+        }
+        if (bf < 0) continue;
+        let i1 = a, i2 = b - 1; const base = bf * N;          // partisi in-place
+        while (i1 <= i2) { if (Xc[base + S[i1]] <= bt) i1++; else { const tmp = S[i1]; S[i1] = S[i2]; S[i2] = tmp; i2--; } }
+        feat[id] = bf; thr[id] = bt; left[id] = nn++; right[id] = nn++;
+        stA[sp] = a; stB[sp] = i1; stId[sp] = left[id]; sp++;
+        stA[sp] = i1; stB[sp] = b; stId[sp] = right[id]; sp++;
       }
-      for (let j = 0; j <= m; j++) w[j] -= .5 * (g[j] / n + (j < m ? 1e-3 * w[j] : 0));
+      trees.push({ feat: feat.slice(0, nn), thr: thr.slice(0, nn), left: left.slice(0, nn), right: right.slice(0, nn), val: val.slice(0, nn) });
     }
-    return w;
+    return trees;
   }
-  function predict(E, w, idx, cols) {
-    const { X, D } = E, m = cols.length;
-    return idx.map(i => { let z = w[m]; for (let j = 0; j < m; j++) z += w[j] * X[i * D + cols[j]]; return 1 / (1 + Math.exp(-z)); });
+  function predict(E, trees, idx) {
+    const { Xc, n: N } = E;
+    return idx.map(i => { let s = 0; for (const t of trees) { let nd = 0; while (t.feat[nd] >= 0) nd = Xc[t.feat[nd] * N + i] <= t.thr[nd] ? t.left[nd] : t.right[nd]; s += t.val[nd]; } return s / trees.length; });
   }
   function scores(yt, pr) {
     let tp = 0, fp = 0, tn = 0, fn = 0;
@@ -97,7 +131,7 @@ const Engine = (() => {
         const cols = colsOf(E, mask); let err = 0;
         for (let f = 0; f < E.k; f++) {
           const fit = E.tr.filter(i => E.fold[i] !== f), ev = E.tr.filter(i => E.fold[i] === f);
-          const s = scores(ev.map(i => E.y[i]), predict(E, fitLR(E, fit, cols, o.cw), ev, cols));
+          const s = scores(ev.map(i => E.y[i]), predict(E, fitRF(E, fit, cols, { trees: o.trees, cw: o.cw, seed: 11 + f }), ev));
           err += 1 - (o.err === 'acc' ? s.acc : o.err === 'bal' ? s.bal : s.f1);
         }
         val = o.alpha * err / E.k + (1 - o.alpha) * S / E.p;
@@ -106,22 +140,26 @@ const Engine = (() => {
     };
     fn.evals = 0; return fn;
   }
-  function testEval(E, mask, cw) {
-    const cols = colsOf(E, mask); return scores(E.te.map(i => E.y[i]), predict(E, fitLR(E, E.tr, cols, cw), E.te, cols));
+  function testEval(E, mask, o) {
+    const cols = colsOf(E, mask); return scores(E.te.map(i => E.y[i]), predict(E, fitRF(E, E.tr, cols, { trees: 100, cw: o.cw, seed: 5 }), E.te));
   }
   const ensureNonempty = (m, r) => { if (!m.some(Boolean)) m[Math.floor(r() * m.length)] = 1; return m; };
   const randMask = (p, r, q = .5) => ensureNonempty(Array.from({ length: p }, () => r() < q ? 1 : 0), r);
 
-  // ---------------- SA ----------------
+  // ---------------- SA (sa.py) ----------------
+  // fit bersifat async: evaluasi dikirim ke pool Web Worker sehingga beberapa kromosom bisa dihitung paralel.
   function temperature(s, k, T0, Tmin, rate, K) {
     const t = s === 'geometric' ? T0 * rate ** k : s === 'linear' ? T0 - k * (T0 - Tmin) / K : T0 / Math.log(k + Math.E);
     return Math.max(t, Tmin);
   }
   async function runSA(fit, p, o, r, progress) {
-    let cur = o.x0 ? o.x0.slice() : randMask(p, r, o.init ?? .5), fc = fit(cur), best = cur.slice(), fb = fc;
+    let cur = o.x0 ? o.x0.slice() : randMask(p, r, o.init ?? .5), fc = await fit(cur), best = cur.slice(), fb = fc;
     let T0 = o.t0mode === 'manual' ? o.T0 : 2 * p; const calib = { f0: fc, probes: [] };
     if (o.t0mode === 'calibrated') {
-      for (let i = 0; i < o.probes; i++) { const nb = cur.slice(), j = Math.floor(r() * p); nb[j] = 1 - nb[j]; ensureNonempty(nb, r); const f = fit(nb); calib.probes.push({ bit: j, f, d: f - fc }); }
+      const nbs = [];
+      for (let i = 0; i < o.probes; i++) { const nb = cur.slice(), j = Math.floor(r() * p); nb[j] = 1 - nb[j]; ensureNonempty(nb, r); nbs.push({ nb, j }); }
+      const fs = await Promise.all(nbs.map(x => fit(x.nb)));
+      nbs.forEach((x, i) => calib.probes.push({ bit: x.j, f: fs[i], d: fs[i] - fc }));
       const pos = calib.probes.filter(x => x.d > 0).map(x => x.d);
       T0 = -(pos.length ? pos.reduce((a, b) => a + b, 0) / pos.length : .01) / Math.log(o.p0);
     }
@@ -131,20 +169,20 @@ const Engine = (() => {
       const nb = cur.slice(), flips = [];
       for (let q = 0; q < (o.nflip || 1); q++) { const j = Math.floor(r() * p); nb[j] = 1 - nb[j]; flips.push(j); }
       ensureNonempty(nb, r);
-      const fn = fit(nb), d = fn - fc;
+      const fn = await fit(nb), d = fn - fc;
       const prob = d <= 0 ? 1 : o.acc === 'boltzmann' ? Math.exp(-d / T) : Math.exp(-(k / T) * (d / Math.max(fc, 1e-12)));
       const u = r(), acc = u < prob, before = cur, fBefore = fc;
       if (acc) { cur = nb; fc = fn; }
       const improved = fc < fb; if (improved) { fb = fc; best = cur.slice(); }
       steps.push({ k, T, cur: before, fcur: fBefore, flips, nb, fn, d, prob, u, acc, improved, fb, best: best.slice() });
-      if (progress && k % 5 === 0) { progress(k / o.iter); await tick(); }
+      if (progress) progress(k / o.iter);
     }
-    return { T0, calib, steps, best, fb, x0f: calib.f0 };
+    return { T0, calib, steps, best, fb };
   }
 
-  // ---------------- GA ----------------
+  // ---------------- GA (ga.py) ----------------
   function crossover(a, b, m, r) {
-    const n = a.length, c1 = a.slice(), c2 = b.slice(), from = Array(n).fill(0); // from[i]=1: gen c1 berasal dari parent 2
+    const n = a.length, c1 = a.slice(), c2 = b.slice(), from = Array(n).fill(0); // from[i] = 1: gen anak 1 berasal dari induk 2
     if (m === 'uniform') { for (let i = 0; i < n; i++) if (r() < .5) { c1[i] = b[i]; c2[i] = a[i]; from[i] = 1; } return { c1, c2, from, cut: null }; }
     let lo = 1 + Math.floor(r() * (n - 1)), hi = n;
     if (m === 'two_point') { const q = 1 + Math.floor(r() * (n - 1)); [lo, hi] = [Math.min(lo, q), Math.max(lo, q)]; }
@@ -152,9 +190,9 @@ const Engine = (() => {
     return { c1, c2, from, cut: m === 'two_point' ? [lo, hi] : [lo] };
   }
   async function runGA(fit, p, o, r, progress) {
-    let pop = o.initPop ? o.initPop.map(x => x.slice()) : Array.from({ length: o.pop }, () => randMask(p, r, o.init ?? .5));
-    const sorted = P => P.map(m => ({ m, f: fit(m) })).sort((a, b) => a.f - b.f);
-    let cur = sorted(pop);
+    const pop0 = o.initPop ? o.initPop.map(x => x.slice()) : Array.from({ length: o.pop }, () => randMask(p, r, o.init ?? .5));
+    const f0 = await Promise.all(pop0.map(fit));
+    let cur = pop0.map((m, i) => ({ m, f: f0[i] })).sort((a, b) => a.f - b.f);
     const gens = [cur], trans = [];
     for (let g = 0; g < o.gen; g++) {
       const fv = cur.map(x => x.f), n = cur.length;
@@ -185,15 +223,16 @@ const Engine = (() => {
         const kept = kids.map((k, ci) => { if (nw.length < o.pop) { nw.push(k.after); meta.push({ pair: pairs.length, child: ci }); return true; } return false; });
         pairs.push({ s1, s2, pc, pm, better, u, did, cut: cx.cut, kids, kept });
       }
-      const next = nw.map((m, i) => ({ m, f: fit(m), o: meta[i] })).sort((a, b) => a.f - b.f);
+      const fs = await Promise.all(nw.map(fit));   // satu generasi dievaluasi paralel
+      const next = nw.map((m, i) => ({ m, f: fs[i], o: meta[i] })).sort((a, b) => a.f - b.f);
       trans.push({ probs, fAvg, elites, pairs });
       gens.push(next); cur = next;
-      if (progress) { progress((g + 1) / o.gen); await tick(); }
+      if (progress) progress((g + 1) / o.gen);
     }
     return { gens, trans, best: cur[0].m, fb: cur[0].f };
   }
 
-  // ---------------- hybrid ----------------
+  // ---------------- hybrid (hybrid.py) ----------------
   function kmeans(pool, c, r) {
     const n = pool.length, d = pool[0].length; let cent = shuffle([...Array(n).keys()], r).slice(0, c).map(i => pool[i].slice());
     const lab = new Int32Array(n);
@@ -204,23 +243,25 @@ const Engine = (() => {
     return lab;
   }
   async function runHybrid(fit, p, o, r, progress) {
-    const pool = Array.from({ length: o.K0 * o.pop }, () => randMask(p, r)).map(m => ({ m, f: fit(m) }));
-    if (progress) { progress(.05, 'pool'); await tick(); }
-    const lab = kmeans(pool.map(x => x.m), o.pop, r); pool.forEach((x, i) => x.cl = lab[i]);
+    const masks = Array.from({ length: o.K0 * o.pop }, () => randMask(p, r)), pf = await Promise.all(masks.map(fit));
+    const pool = masks.map((m, i) => ({ m, f: pf[i] }));
+    if (progress) progress(.05);
+    const lab = kmeans(masks, o.pop, r); pool.forEach((x, i) => x.cl = lab[i]);
     const chosen = [];
     for (let q = 0; q < o.pop; q++) { const mem = [...lab.keys()].filter(i => lab[i] === q); if (mem.length) chosen.push(mem.reduce((a, b) => pool[b].f < pool[a].f ? b : a)); }
     for (const i of [...pool.keys()].sort((a, b) => pool[a].f - pool[b].f)) { if (chosen.length >= o.pop) break; if (!chosen.includes(i)) chosen.push(i); }
-    const sa = [];
-    for (let i = 0; i < chosen.length; i++) {
-      const b = pool[chosen[i]];
-      if (i < o.nsa) { const s = await runSA(fit, p, { x0: b.m, iter: o.saIter, sched: 'geometric', t0mode: 'paper', acc: 'saga', rate: o.saRate, Tmin: .001 }, r); sa.push({ before: b, after: { m: s.best, f: s.fb }, accepted: s.steps.filter(x => x.acc).length }); }
-      else sa.push({ before: b, after: b, accepted: 0 });
-      if (progress) { progress(.05 + .25 * (i + 1) / chosen.length, 'sa'); await tick(); }
-    }
+    let done = 0;   // setiap individu memakai seed SA sendiri (seed + 1000 + i, seperti hybrid.py), jadi aman dijalankan paralel
+    const sa = await Promise.all(chosen.map(async (ci, i) => {
+      const b = pool[ci];
+      if (i >= o.nsa) return { before: b, after: b, accepted: 0 };
+      const s = await runSA(fit, p, { x0: b.m, iter: o.saIter, sched: 'geometric', t0mode: 'paper', acc: 'saga', rate: o.saRate, Tmin: .001 }, rng(o.seed + 1000 + i));
+      if (progress) progress(.05 + .25 * (++done) / Math.min(o.nsa, chosen.length));
+      return { before: b, after: { m: s.best, f: s.fb }, accepted: s.steps.filter(x => x.acc).length };
+    }));
     const ga = await runGA(fit, p, { initPop: sa.map(x => x.after.m), pop: o.pop, gen: o.gen, sel: o.sel, cx: o.cx, K: 3, elit: o.elit,
-      adaptive: { pc_max: o.pcMax, pc_min: o.pcMin, pm_max: o.pmMax, pm_min: o.pmMin } }, r, progress && (f => progress(.3 + .7 * f, 'ga')));
+      adaptive: { pc_max: o.pcMax, pc_min: o.pcMin, pm_max: o.pmMax, pm_min: o.pmMin } }, r, progress && (f => progress(.3 + .7 * f)));
     return { pool, chosen, sa, ga, best: ga.best, fb: ga.fb };
   }
 
-  return { rng, parseCSV, isNum, prepare, makeFitness, testEval, runSA, runGA, runHybrid, temperature, fitLR, colsOf };
+  return { rng, parseCSV, isNum, prepare, makeFitness, testEval, runSA, runGA, runHybrid, temperature, colsOf };
 })();
