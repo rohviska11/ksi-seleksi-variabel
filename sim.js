@@ -281,7 +281,7 @@ function gaViewer(root, tr, P, onMove) {
             <span class="tag">Anak 2</span>${bits(pr.kids[1].before, { from: pr.kids[1].from, stagger: true, cut })}</div></div>`;
         });
         const how = P.cx === 'one_point' ? 'satu titik potong dipilih acak, lalu bagian setelah titik itu ditukar antarinduk' : P.cx === 'two_point' ? 'dua titik potong dipilih acak, lalu bagian di antara keduanya ditukar' : 'setiap bit ditukar dengan peluang 0,5';
-        return { explain: `Untuk setiap pasangan diambil bilangan acak u. Jika u &lt; pc, ${how}. Warna hijau berasal dari induk 1 dan merah marun dari induk 2, sehingga terlihat gen mana yang diwarisi anak.`, html: rows.join('') + more(T.pairs), after: bindMore };
+        return { explain: `Untuk setiap pasangan diambil bilangan acak u. Jika u &lt; pc, ${how}. Warna ungu berasal dari induk 1 dan merah muda dari induk 2, sehingga terlihat gen mana yang diwarisi anak.`, html: rows.join('') + more(T.pairs), after: bindMore };
       }
       if (s === 3) {
         const rows = pairLim(T.pairs).flatMap((pr, k) => pr.kids.map((kd, ci) => `<div class="mutrow"><div class="cx-h"><b>Pasangan ${k + 1}, anak ${ci + 1}</b>
@@ -320,7 +320,7 @@ function saViewer(root, tr, P, onMove) {
         `<div class="sablk"><h4>1. Solusi saat ini</h4>${bits(S.cur, { stagger: s === 0 })}<p>f(sekarang) = <b>${fx(S.fcur)}</b>, ${S.cur.reduce((a, b) => a + b, 0)} variabel. Temperatur T<sub>${S.k}</sub> = <b>${fx(S.T, 5)}</b>.</p></div>`,
         `<div class="sablk"><h4>2. Tetangga</h4>${bits(S.nb, { flips: S.flips })}<p>${flipTxt}. f(tetangga) = <b>${fx(S.fn)}</b>.</p></div>`,
         `<div class="sablk"><h4>3. Selisih</h4><p class="big">Δ = ${fx(S.fn)} − ${fx(S.fcur)} = <b class="${S.d <= 0 ? 'txt-green' : 'txt-red'}">${S.d > 0 ? '+' : ''}${fx(S.d, 5)}</b></p><p>${S.d < 0 ? 'Tetangga lebih baik.' : S.d === 0 ? 'Fitness sama.' : 'Tetangga lebih buruk, tetapi masih mungkin diterima.'}</p></div>`,
-        `<div class="sablk"><h4>4. Peluang diterima</h4><p>${probTxt}</p><div class="pbar"><i style="width:${S.prob * 100}%"></i><span class="ptr" style="--u:${S.u * 100}%"></span></div><p class="muted">Bilangan acak u = ${fx(S.u, 4)} (penunjuk merah marun). Diterima bila u &lt; P.</p></div>`,
+        `<div class="sablk"><h4>4. Peluang diterima</h4><p>${probTxt}</p><div class="pbar"><i style="width:${S.prob * 100}%"></i><span class="ptr" style="--u:${S.u * 100}%"></span></div><p class="muted">Bilangan acak u = ${fx(S.u, 4)} (penunjuk merah muda). Diterima bila u &lt; P.</p></div>`,
         `<div class="sablk"><h4>5. Keputusan</h4><div class="stamp ${S.acc ? 'ok' : 'no'}">${S.acc ? 'DITERIMA' : 'DITOLAK'}</div><p>${S.acc ? 'Tetangga menjadi solusi saat ini.' : 'Solusi saat ini tidak berubah.'} ${S.improved ? `<span class="badge amber">best baru: ${fx(S.fb)}</span>` : `Best tetap ${fx(S.fb)}.`}</p></div>`,
       ];
       const ex = [`Iterasi ${S.k}. SA menyimpan satu solusi dan mencoba memperbaikinya selangkah demi selangkah.`,
@@ -401,8 +401,8 @@ function show(algo, tr, P, res) {
     const G = algo === 'hy' ? tr.ga : tr;
     const mk = g => G.gens.map((_, i) => i === g ? 7 : 0);
     const c = chart(C('conv'), { type: 'line', data: { labels: G.gens.map((_, i) => i), datasets: [
-      { label: 'Terbaik', data: G.gens.map(x => x[0].f), borderColor: '#0b5d4b', backgroundColor: '#b08d57', pointBackgroundColor: '#b08d57', pointRadius: mk(1), pointHoverRadius: 6 },
-      { label: 'Rata-rata', data: G.gens.map(x => x.reduce((s, y) => s + y.f, 0) / x.length), borderColor: '#b08d57', pointRadius: 0 },
+      { label: 'Terbaik', data: G.gens.map(x => x[0].f), borderColor: '#5e3a8f', backgroundColor: '#b8914f', pointBackgroundColor: '#b8914f', pointRadius: mk(1), pointHoverRadius: 6 },
+      { label: 'Rata-rata', data: G.gens.map(x => x.reduce((s, y) => s + y.f, 0) / x.length), borderColor: '#b8914f', pointRadius: 0 },
       { label: 'Terburuk', data: G.gens.map(x => x.at(-1).f), borderColor: '#c9c3b8', pointRadius: 0 }] },
       options: { maintainAspectRatio: false, animation: { duration: 400 }, interaction: { mode: 'index', intersect: false }, scales: { x: { title: { display: true, text: 'Generasi' } }, y: { title: { display: true, text: 'Fitness' } } } } });
     const move = g => { c.data.datasets[0].pointRadius = mk(g); c.update('none'); };
@@ -410,12 +410,12 @@ function show(algo, tr, P, res) {
   } else {
     const k = tr.steps.map(s => s.k), mk = g => [0, ...k].map(i => i === g ? 7 : 0);
     const c = chart(C('conv'), { type: 'line', data: { labels: [0, ...k], datasets: [
-      { label: 'Best', data: [tr.calib.f0, ...tr.steps.map(s => s.fb)], borderColor: '#0b5d4b', backgroundColor: '#b08d57', pointBackgroundColor: '#b08d57', pointRadius: mk(1), stepped: true },
-      { label: 'Solusi saat ini', data: [tr.calib.f0, ...tr.steps.map(s => s.acc ? s.fn : s.fcur)], borderColor: '#b08d57', pointRadius: 2, borderWidth: 1.5 }] },
+      { label: 'Best', data: [tr.calib.f0, ...tr.steps.map(s => s.fb)], borderColor: '#5e3a8f', backgroundColor: '#b8914f', pointBackgroundColor: '#b8914f', pointRadius: mk(1), stepped: true },
+      { label: 'Solusi saat ini', data: [tr.calib.f0, ...tr.steps.map(s => s.acc ? s.fn : s.fcur)], borderColor: '#b8914f', pointRadius: 2, borderWidth: 1.5 }] },
       options: { maintainAspectRatio: false, animation: { duration: 400 }, interaction: { mode: 'index', intersect: false }, scales: { x: { title: { display: true, text: 'Iterasi' } }, y: { title: { display: true, text: 'Fitness' } } } } });
     chart(C('temp'), { type: 'line', data: { labels: k, datasets: [
-      { label: 'Temperatur', data: tr.steps.map(s => s.T), borderColor: '#8c1d40', pointRadius: 0, yAxisID: 'y' },
-      { label: 'Peluang terima', data: tr.steps.map(s => s.prob), borderColor: '#0b5d4b', backgroundColor: '#0b5d4b', pointRadius: 2, showLine: false, yAxisID: 'y2' }] },
+      { label: 'Temperatur', data: tr.steps.map(s => s.T), borderColor: '#b4436c', pointRadius: 0, yAxisID: 'y' },
+      { label: 'Peluang terima', data: tr.steps.map(s => s.prob), borderColor: '#5e3a8f', backgroundColor: '#5e3a8f', pointRadius: 2, showLine: false, yAxisID: 'y2' }] },
       options: { maintainAspectRatio: false, scales: { x: { title: { display: true, text: 'Iterasi' } }, y: { title: { display: true, text: 'T' } }, y2: { position: 'right', min: 0, max: 1.05, grid: { display: false }, title: { display: true, text: 'P(terima)' } } } } });
     const pos = tr.calib.probes.filter(x => x.d > 0);
     $('#sa-t0').innerHTML = P.t0mode === 'calibrated'
@@ -427,7 +427,7 @@ function show(algo, tr, P, res) {
   renderHist(algo);
 }
 function renderHist(algo) {
-  const H = SIM.hist[algo], pal = ['#0b5d4b', '#b08d57', '#3f7fbf', '#8c1d40', '#7b5cd6', '#2a9dc4', '#8a6d3b', '#e05fa5'];
+  const H = SIM.hist[algo], pal = ['#5e3a8f', '#b8914f', '#3f7fbf', '#b4436c', '#7b5cd6', '#2a9dc4', '#8a6d3b', '#e05fa5'];
   const last = H.slice(-8);
   chart(`ch-${algo}-hist`, { type: 'line', data: { labels: [...Array(Math.max(...last.map(h => h.curve.length))).keys()],
     datasets: last.map((h, i) => ({ label: `Run ${h.n}`, data: h.curve, borderColor: pal[i % 8], pointRadius: 0, borderWidth: i === last.length - 1 ? 3 : 1.5 })) },

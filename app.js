@@ -2,7 +2,7 @@
 const DS = ['D1', 'D2', 'D3', 'D4'];
 const FAM = ['RF', 'RF-EFI', 'RF-SA', 'RF-GA', 'RF-SA-GA'];
 const FAM_LABEL = { 'RF': 'RF', 'RF-EFI': 'EFI', 'RF-SA': 'SA', 'RF-GA': 'GA', 'RF-SA-GA': 'SA-GA' };
-const COLOR = { 'RF': '#5d6863', 'RF-EFI': '#3f7f6d', 'RF-SA': '#0b5d4b', 'RF-GA': '#8c1d40', 'RF-SA-GA': '#b08d57' };
+const COLOR = { 'RF': '#7a7184', 'RF-EFI': '#8a6cb8', 'RF-SA': '#5e3a8f', 'RF-GA': '#b4436c', 'RF-SA-GA': '#b8914f' };
 const METRICS = ['F1', 'Accuracy', 'Precision', 'Recall', 'ROC_AUC', 'PR_AUC'];
 const DATA = {}; let OVERALL = null;
 const CH = {};
@@ -229,7 +229,7 @@ function renderSens() {
     options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { title: { display: true, text: fac } }, y: { beginAtZero: false } } } });
   $('#se-tbl').innerHTML = tableHTML([fac, 'Best fitness', 'Variabel', 'Waktu (s)', 'F1', 'Accuracy', 'Recall', 'PR-AUC'],
     recs.map(r => [r.Value, f(r.best_fitness, 4), r.N_Features ?? '-', f(r.Selection_Time_sec, 0), f(r.F1), f(r.Accuracy), f(r.Recall), f(r.PR_AUC)]));
-  const pre = SENS_PREFIX[a], SC = DATA[SE.d].sensitivity_curves, pal = ['#0f4c5c', '#e36414', '#2a9d8f', '#9a031e'];
+  const pre = SENS_PREFIX[a], SC = DATA[SE.d].sensitivity_curves, pal = ['#5e3a8f', '#d9822b', '#2f9e8f', '#b4436c'];
   if (!pre) { if (CH['ch-sens-curve']) { CH['ch-sens-curve'].destroy(); delete CH['ch-sens-curve']; } $('#se-curve-note').textContent = 'Parameter RF tidak punya kurva pencarian.'; return; }
   const sets = recs.map((r, i) => { const nm = `SENS-${pre}-${fac}=${r.Value}`; const c = SC[nm] || SC[`SENS-${pre}-base`]; return c && { label: `${r.Value}${SC[nm] ? '' : ' (dasar)'}`, data: c.Best_Fitness, borderColor: pal[i % 4], pointRadius: 0, x: c.Iteration || c.Generation }; }).filter(Boolean);
   const L = Math.max(...sets.map(s => s.x.length));

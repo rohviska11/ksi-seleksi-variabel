@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Seleksi Variabel Churn: RF, SA, GA, Hybrid SA-GA</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=5">
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=8">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -54,9 +54,9 @@
   <div class="hero">
     <canvas id="hero-bits" aria-hidden="true"></canvas>
     <div class="hero-in">
-      <span class="kicker anim" style="--d:.1s">Selamat datang</span>
-      <h1 class="anim" style="--d:.25s">Memilih variabel yang benar-benar penting untuk memprediksi <em>churn</em></h1>
-      <p class="anim" style="--d:.45s">Website ini membandingkan Random Forest dengan empat cara memilih variabel: feature importance (EFI), Simulated Annealing, Genetic Algorithm, dan hybrid SA-GA. Anda bisa menjalankan SA dan GA sendiri, mengatur setiap hyperparameter-nya, dan mengikuti prosesnya langkah demi langkah.</p>
+      <span class="kicker anim" style="--d:.1s">Final Project · Komputasi Statistik Intensif</span>
+      <h1 class="anim" style="--d:.25s">Variabel mana yang perlu dipakai untuk memprediksi <em>churn</em>?</h1>
+      <p class="anim" style="--d:.45s">Kami membandingkan Random Forest tanpa seleksi dengan empat cara memilih variabel: EFI, SA, GA, dan hybrid SA-GA. Di sini Anda bisa mencoba SA dan GA sendiri dan melihat prosesnya per langkah.</p>
       <div class="hero-cta anim" style="--d:.65s"><a class="btn big-cta" href="#sim-ga">Mulai simulasi</a><a class="btn ghost big-cta light" href="#ringkasan">Lihat hasil eksperimen</a></div>
     </div>
     <div class="hero-stats anim" style="--d:.85s">
@@ -70,13 +70,13 @@
   <div class="home-sec reveal">
     <span class="sec-no">01</span>
     <div>
-      <h2>Mengapa data churn perlu seleksi variabel?</h2>
-      <p class="lead">Churn adalah pelanggan yang berhenti berlangganan. Mempertahankan pelanggan lama umumnya lebih murah daripada mencari pelanggan baru, jadi perusahaan telekomunikasi ingin tahu lebih awal siapa yang berisiko pergi (Hendro dkk., 2026). Data pelanggan biasanya berisi puluhan variabel, dan tidak semuanya berguna.</p>
+      <h2>Kenapa perlu seleksi variabel?</h2>
+      <p class="lead">Churn berarti pelanggan berhenti berlangganan. Perusahaan telekomunikasi ingin mengenali pelanggan yang berisiko pergi sejak awal (Hendro dkk., 2026), tetapi data pelanggannya berisi puluhan variabel yang tidak semuanya berguna.</p>
       <div class="why">
-        <div class="why-c reveal"><span class="ico">≡</span><h4>Banyak variabel saling tumpang tindih</h4><p>Di dataset D1, <i>total day charge</i> dihitung dari <i>total day minutes</i> (korelasinya 0,99999995). Memakai keduanya tidak menambah informasi, hanya menambah beban model.</p></div>
-        <div class="why-c reveal"><span class="ico">2ⁿ</span><h4>Ruang pencarian sangat besar</h4><p>Dengan p variabel ada 2<sup>p</sup> kemungkinan subset: 524.288 untuk 19 variabel dan sekitar 7,2 × 10<sup>16</sup> untuk 56 variabel. Mencoba semuanya tidak mungkin, karena itu dipakai metaheuristik seperti SA dan GA.</p></div>
-        <div class="why-c reveal"><span class="ico">◎</span><h4>Model lebih mudah dijelaskan</h4><p>Tim retensi lebih mudah bertindak bila model hanya bergantung pada sedikit variabel yang jelas, misalnya jumlah panggilan ke layanan pelanggan atau paket internasional.</p></div>
-        <div class="why-c reveal"><span class="ico">↓</span><h4>Lebih murah dan lebih ringan</h4><p>Variabel yang lebih sedikit berarti biaya pengumpulan data dan komputasi lebih rendah, tanpa harus mengorbankan kinerja prediksi (Suleiman dkk., 2020).</p></div>
+        <div class="why-c reveal"><span class="ico">≡</span><h4>Ada variabel kembar</h4><p>Di D1, <i>total day charge</i> dihitung langsung dari <i>total day minutes</i> (korelasi 0,99999995). Satu saja sudah cukup.</p></div>
+        <div class="why-c reveal"><span class="ico">2ⁿ</span><h4>Kombinasinya terlalu banyak</h4><p>19 variabel sudah menghasilkan 524.288 subset, dan 56 variabel sekitar 7,2 × 10<sup>16</sup>. Karena tidak mungkin dicoba semua, kami memakai SA dan GA.</p></div>
+        <div class="why-c reveal"><span class="ico">◎</span><h4>Lebih mudah dijelaskan</h4><p>Model dengan sedikit variabel, misalnya jumlah telepon ke layanan pelanggan, lebih mudah dipahami tim retensi.</p></div>
+        <div class="why-c reveal"><span class="ico">↓</span><h4>Lebih hemat</h4><p>Data yang dikumpulkan dan dihitung jadi lebih sedikit (Suleiman dkk., 2020).</p></div>
       </div>
     </div>
   </div>
@@ -86,12 +86,12 @@
     <div>
       <h2>Alur penelitian</h2>
       <ol class="timeline">
-        <li class="reveal"><b>Data</b><span>Empat dataset churn yang dipakai GRAS dibersihkan. Imputasi dan encoding dilakukan di dalam pipeline.</span></li>
-        <li class="reveal"><b>Validasi bersarang</b><span>Outer stratified 3-fold untuk evaluasi, inner 3-fold untuk fitness dan tuning. Fold yang sama dipakai semua metode.</span></li>
-        <li class="reveal"><b>Seleksi variabel</b><span>RF tanpa seleksi, EFI, SA, GA, dan hybrid SA-GA. Fitness F(S) = 0,99·E(S) + 0,01·|S|/p.</span></li>
-        <li class="reveal"><b>Tuning Random Forest</b><span>Hyperparameter RF dituning ulang pada variabel terpilih dengan inner CV.</span></li>
-        <li class="reveal"><b>Evaluasi</b><span>F1, accuracy, precision, recall, ROC-AUC, dan PR-AUC pada outer fold uji.</span></li>
-        <li class="reveal"><b>Uji statistik</b><span>Uji Friedman dan Nemenyi untuk membandingkan peringkat kelima metode lintas dataset.</span></li>
+        <li class="reveal"><b>Data</b><span>Empat dataset churn dari paper GRAS. Imputasi dan encoding dikerjakan di dalam pipeline.</span></li>
+        <li class="reveal"><b>Nested cross-validation (3 × 3)</b><span>Outer 3-fold untuk menguji, inner 3-fold untuk fitness dan tuning. Semua metode memakai fold yang sama.</span></li>
+        <li class="reveal"><b>Seleksi variabel</b><span>EFI, SA, GA, dan hybrid SA-GA memilih subset dengan fitness F(S) = 0,99·E(S) + 0,01·|S|/p.</span></li>
+        <li class="reveal"><b>Tuning Random Forest</b><span>RF dituning ulang memakai variabel yang terpilih.</span></li>
+        <li class="reveal"><b>Evaluasi</b><span>F1, accuracy, precision, recall, ROC-AUC, dan PR-AUC dihitung pada fold uji.</span></li>
+        <li class="reveal"><b>Uji statistik</b><span>Uji Friedman membandingkan peringkat kelima metode di empat dataset.</span></li>
       </ol>
     </div>
   </div>
@@ -101,11 +101,11 @@
     <div>
       <h2>Lima metode yang dibandingkan</h2>
       <div class="methods">
-        <div class="m-card reveal"><span class="m-tag">RF</span><p>Random Forest dengan semua variabel. Menjadi pembanding dasar.</p></div>
-        <div class="m-card reveal"><span class="m-tag">EFI</span><p>Variabel diurutkan sekali menurut feature importance RF, lalu yang teratas dipakai.</p></div>
-        <div class="m-card reveal"><span class="m-tag">SA</span><p>Satu solusi diperbaiki dengan membalik satu bit per iterasi. Solusi yang lebih buruk masih bisa diterima selama temperatur tinggi.</p><a href="#sim-sa">Coba simulasinya →</a></div>
-        <div class="m-card reveal"><span class="m-tag">GA</span><p>Populasi kromosom berevolusi lewat seleksi, crossover, dan mutasi.</p><a href="#sim-ga">Coba simulasinya →</a></div>
-        <div class="m-card reveal"><span class="m-tag">SA-GA</span><p>Kerangka SAGA: populasi awal dari klaster KMeans diperbaiki SA, lalu GA dengan pc dan pm adaptif.</p><a href="#sim-hy">Coba simulasinya →</a></div>
+        <div class="m-card reveal"><span class="m-tag">RF</span><p>Semua variabel dipakai. Ini pembandingnya.</p></div>
+        <div class="m-card reveal"><span class="m-tag">EFI</span><p>Variabel diurutkan menurut importance RF, lalu diambil yang di atas median.</p></div>
+        <div class="m-card reveal"><span class="m-tag">SA</span><p>Satu solusi diubah sedikit demi sedikit. Saat suhu masih tinggi, solusi yang lebih buruk kadang tetap diterima.</p><a href="#sim-sa">Coba simulasinya →</a></div>
+        <div class="m-card reveal"><span class="m-tag">GA</span><p>Sekumpulan solusi dikawinkan dan dimutasi dari generasi ke generasi.</p><a href="#sim-ga">Coba simulasinya →</a></div>
+        <div class="m-card reveal"><span class="m-tag">SA-GA</span><p>Populasi awal dipilih lewat KMeans dan dipoles SA, lalu dilanjutkan GA adaptif.</p><a href="#sim-hy">Coba simulasinya →</a></div>
       </div>
     </div>
   </div>
@@ -115,10 +115,10 @@
     <div>
       <h2>Temuan utama</h2>
       <div class="findings">
-        <div class="f-card reveal"><b>2,00</b><p>Peringkat F1 rata-rata RF tanpa seleksi, yang terbaik dari lima metode. GA menyusul dengan 2,50.</p></div>
-        <div class="f-card reveal"><b>p ≥ 0,33</b><p>Uji Friedman pada F1 tidak signifikan, jadi kelima metode belum bisa dibedakan secara statistik.</p></div>
-        <div class="f-card reveal"><b>± separuh</b><p>SA, GA, dan hybrid memakai sekitar separuh sampai dua pertiga variabel dengan F1 yang dekat dengan RF penuh.</p></div>
-        <div class="f-card reveal"><b>1 dari 4</b><p>Hybrid SA-GA hanya lebih baik daripada GA (dari sisi fitness) di D1, padahal waktunya 1,7 sampai 5,6 kali GA.</p></div>
+        <div class="f-card reveal"><b>2,00</b><p>Rata-rata peringkat F1 RF tanpa seleksi, paling baik di antara lima metode. GA di urutan kedua (2,50).</p></div>
+        <div class="f-card reveal"><b>p ≥ 0,33</b><p>Uji Friedman pada F1 tidak signifikan. Perbedaan kelima metode belum nyata secara statistik.</p></div>
+        <div class="f-card reveal"><b>± separuh</b><p>SA, GA, dan hybrid cukup memakai separuh sampai dua pertiga variabel, dengan F1 yang mendekati RF.</p></div>
+        <div class="f-card reveal"><b>1 dari 4</b><p>Fitness hybrid hanya mengalahkan GA di D1, padahal waktunya 1,7 sampai 5,6 kali GA.</p></div>
       </div>
       <a class="more-link" href="#ringkasan">Lihat ringkasan lengkap →</a>
     </div>
@@ -129,10 +129,10 @@
     <div>
       <h2>Cara memakai simulator</h2>
       <div class="howto">
-        <div class="reveal"><span>1</span><b>Pilih data</b><p>Pakai salah satu dataset D1 sampai D4 atau unggah CSV sendiri, lalu atur fungsi fitness.</p></div>
-        <div class="reveal"><span>2</span><b>Atur hyperparameter</b><p>Geser slider atau pakai tombol − / +. Nilai optimal hasil eksperimen ditandai, dan bisa dikembalikan dengan satu klik.</p></div>
-        <div class="reveal"><span>3</span><b>Ikuti alurnya</b><p>Lihat seleksi, crossover, mutasi, atau keputusan SA langkah demi langkah, atau tekan Putar alur.</p></div>
-        <div class="reveal"><span>4</span><b>Bandingkan run</b><p>Setiap run tersimpan, sehingga pengaruh perubahan parameter terlihat langsung pada kurva konvergensi.</p></div>
+        <div class="reveal"><span>1</span><b>Pilih data</b><p>Pilih D1 sampai D4 atau unggah CSV sendiri.</p></div>
+        <div class="reveal"><span>2</span><b>Atur hyperparameter</b><p>Geser slider atau tekan − / +. Klik "optimal" untuk kembali ke nilai hasil eksperimen.</p></div>
+        <div class="reveal"><span>3</span><b>Ikuti alurnya</b><p>Telusuri tiap langkah sendiri atau tekan Putar alur.</p></div>
+        <div class="reveal"><span>4</span><b>Bandingkan run</b><p>Setiap run disimpan, jadi kurvanya bisa dibandingkan.</p></div>
       </div>
       <div class="hero-cta"><a class="btn big-cta" href="#sim-ga">Buka simulator GA</a><a class="btn ghost big-cta" href="#sim-sa">Buka simulator SA</a></div>
     </div>
@@ -140,7 +140,7 @@
 </section>
 
 <section id="sim-ga">
-  <div class="sim-head"><span class="eyebrow">SIMULASI GENETIC ALGORITHM</span><h2>Genetic Algorithm untuk memilih variabel</h2><p class="lead">Setiap kromosom adalah deretan bit: satu bit untuk satu variabel. GA memperbaiki satu populasi kromosom lewat seleksi, crossover, dan mutasi. Ubah hyperparameter di kiri, jalankan, lalu ikuti alurnya generasi demi generasi.</p></div>
+  <div class="sim-head"><span class="eyebrow">SIMULASI GENETIC ALGORITHM</span><h2>Genetic Algorithm untuk memilih variabel</h2><p class="lead">Satu kromosom berisi satu bit untuk tiap variabel (1 = dipakai). Atur hyperparameter di kiri, jalankan, lalu ikuti prosesnya per generasi.</p></div>
   <div class="panel">
     <div class="card ctrl">
       <div class="ctrl-h"><div><span class="step-no">Langkah 2</span><b>Atur hyperparameter</b></div><button class="btn ghost sm" id="ga-reset">Semua ke optimal</button></div>
@@ -154,10 +154,10 @@
         <div class="step-no">Langkah 3 · Hasil dan alur proses</div><div class="kpis" id="ga-kpi"></div>
         <div class="card flow-card"><span class="eyebrow">ALUR SATU GENERASI</span><h3>Dari populasi lama ke populasi baru</h3><div id="ga-flow"></div></div>
         <div class="grid g2">
-          <div class="card"><h3>Konvergensi</h3><div class="chart"><canvas id="ch-ga-conv"></canvas></div><p class="muted">Titik emas menandai posisi yang sedang ditampilkan pada alur di atas.</p></div>
-          <div class="card"><h3>Cara membaca</h3><ul class="find"><li>Kotak hijau = bit 1 (variabel dipakai), kotak abu = bit 0.</li><li>Saat crossover, hijau berasal dari induk 1 dan merah marun dari induk 2.</li><li>Kotak berbingkai emas yang berputar = bit yang dibalik mutasi.</li><li>Geser slider generasi atau tekan Putar alur untuk animasi otomatis.</li><li>Fitness lebih kecil = lebih baik.</li></ul></div>
+          <div class="card"><h3>Konvergensi</h3><div class="chart"><canvas id="ch-ga-conv"></canvas></div><p class="muted">Titik emas menandai generasi atau iterasi yang sedang ditampilkan di atas.</p></div>
+          <div class="card"><h3>Cara membaca</h3><ul class="find"><li><b>Kotak ungu</b>: bit 1, variabel dipakai. Kotak pucat: bit 0.</li><li><b>Crossover</b>: ungu dari induk 1, merah muda dari induk 2.</li><li><b>Bingkai emas</b>: bit yang dibalik mutasi.</li><li><b>Fitness</b>: makin kecil makin baik.</li></ul></div>
         </div>
-        <div class="card"><span class="step-no">Langkah 4</span><h3>Bandingkan dengan run sebelumnya</h3><p class="muted">Setiap kali Anda menjalankan ulang, kurvanya disimpan di sini sehingga run dengan parameter berbeda bisa dibandingkan. Garis tebal adalah run terakhir.</p>
+        <div class="card"><span class="step-no">Langkah 4</span><h3>Bandingkan dengan run sebelumnya</h3><p class="muted">Kurva setiap run disimpan di sini. Garis tebal adalah run terakhir.</p>
           <div class="chart"><canvas id="ch-ga-hist"></canvas></div><div class="scroll" id="ga-histtbl"></div><div class="btn-row"><button class="btn ghost sm" id="ga-clear">Hapus riwayat</button></div></div>
         <div class="card"><h3>Kromosom terbaik</h3><div id="ga-best"></div></div>
       </div>
@@ -165,7 +165,7 @@
   </div>
 </section>
 <section id="sim-sa">
-  <div class="sim-head"><span class="eyebrow">SIMULASI SIMULATED ANNEALING</span><h2>Simulated Annealing untuk memilih variabel</h2><p class="lead">SA hanya menyimpan satu solusi. Di setiap iterasi satu bit dibalik untuk membuat tetangga. Tetangga yang lebih baik selalu diterima, sedangkan yang lebih buruk diterima dengan peluang yang mengecil seiring temperatur turun.</p></div>
+  <div class="sim-head"><span class="eyebrow">SIMULASI SIMULATED ANNEALING</span><h2>Simulated Annealing untuk memilih variabel</h2><p class="lead">SA menyimpan satu solusi dan membalik satu bit tiap iterasi. Tetangga yang lebih baik selalu diterima; yang lebih buruk makin jarang diterima saat suhu turun.</p></div>
   <div class="panel">
     <div class="card ctrl">
       <div class="ctrl-h"><div><span class="step-no">Langkah 2</span><b>Atur hyperparameter</b></div><button class="btn ghost sm" id="sa-reset">Semua ke optimal</button></div>
@@ -179,10 +179,10 @@
         <div class="step-no">Langkah 3 · Hasil dan alur proses</div><div class="kpis" id="sa-kpi"></div>
         <div class="card flow-card"><span class="eyebrow">ALUR SATU ITERASI</span><h3>Dari solusi sekarang ke keputusan</h3><div class="note info" id="sa-t0"></div><div id="sa-flow"></div></div>
         <div class="grid g2">
-          <div class="card"><h3>Konvergensi</h3><div class="chart"><canvas id="ch-sa-conv"></canvas></div><p class="muted">Titik emas menandai posisi yang sedang ditampilkan pada alur di atas.</p></div>
-          <div class="card"><h3>Temperatur dan peluang diterima</h3><div class="chart"><canvas id="ch-sa-temp"></canvas></div><p class="muted">Titik hijau adalah peluang menerima tetangga di setiap iterasi.</p></div>
+          <div class="card"><h3>Konvergensi</h3><div class="chart"><canvas id="ch-sa-conv"></canvas></div><p class="muted">Titik emas menandai generasi atau iterasi yang sedang ditampilkan di atas.</p></div>
+          <div class="card"><h3>Temperatur dan peluang diterima</h3><div class="chart"><canvas id="ch-sa-temp"></canvas></div><p class="muted">Titik ungu menunjukkan peluang tetangga diterima di tiap iterasi.</p></div>
         </div>
-        <div class="card"><span class="step-no">Langkah 4</span><h3>Bandingkan dengan run sebelumnya</h3><p class="muted">Setiap kali Anda menjalankan ulang, kurvanya disimpan di sini sehingga run dengan parameter berbeda bisa dibandingkan. Garis tebal adalah run terakhir.</p>
+        <div class="card"><span class="step-no">Langkah 4</span><h3>Bandingkan dengan run sebelumnya</h3><p class="muted">Kurva setiap run disimpan di sini. Garis tebal adalah run terakhir.</p>
           <div class="chart"><canvas id="ch-sa-hist"></canvas></div><div class="scroll" id="sa-histtbl"></div><div class="btn-row"><button class="btn ghost sm" id="sa-clear">Hapus riwayat</button></div></div>
         <div class="card"><h3>Kromosom terbaik</h3><div id="sa-best"></div></div>
       </div>
@@ -190,7 +190,7 @@
   </div>
 </section>
 <section id="sim-hy">
-  <div class="sim-head"><span class="eyebrow">SIMULASI HYBRID SA-GA</span><h2>Hybrid SA-GA (kerangka SAGA)</h2><p class="lead">Hybrid memulai dari pool acak yang dikelompokkan KMeans, memperbaiki setiap individu dengan SA, lalu meneruskannya ke GA dengan pc dan pm adaptif.</p></div>
+  <div class="sim-head"><span class="eyebrow">SIMULASI HYBRID SA-GA</span><h2>Hybrid SA-GA (kerangka SAGA)</h2><p class="lead">Pool acak dikelompokkan dengan KMeans, wakil tiap klaster dipoles SA, lalu diteruskan ke GA dengan pc dan pm adaptif.</p></div>
   <div class="panel">
     <div class="card ctrl">
       <div class="ctrl-h"><div><span class="step-no">Langkah 2</span><b>Atur hyperparameter</b></div><button class="btn ghost sm" id="hy-reset">Semua ke optimal</button></div>
@@ -204,10 +204,10 @@
         <div class="step-no">Langkah 3 · Hasil dan alur proses</div><div class="kpis" id="hy-kpi"></div>
         <div class="card flow-card"><span class="eyebrow">ALUR HYBRID</span><h3>Pool, klaster, SA, lalu GA</h3><div id="hy-flow"></div></div>
         <div class="grid g2">
-          <div class="card"><h3>Konvergensi</h3><div class="chart"><canvas id="ch-hy-conv"></canvas></div><p class="muted">Titik emas menandai posisi yang sedang ditampilkan pada alur di atas.</p></div>
+          <div class="card"><h3>Konvergensi</h3><div class="chart"><canvas id="ch-hy-conv"></canvas></div><p class="muted">Titik emas menandai generasi atau iterasi yang sedang ditampilkan di atas.</p></div>
           <div class="card"><h3>Urutan tahap</h3><ul class="find"><li><b>Pool acak</b>: K0 × populasi kromosom acak.</li><li><b>Klaster</b>: KMeans memilih satu wakil terbaik per klaster.</li><li><b>SA</b>: tiap wakil diperbaiki beberapa iterasi.</li><li><b>GA adaptif</b>: pc turun dan pm naik seiring generasi untuk pasangan yang sudah bagus.</li></ul></div>
         </div>
-        <div class="card"><span class="step-no">Langkah 4</span><h3>Bandingkan dengan run sebelumnya</h3><p class="muted">Setiap kali Anda menjalankan ulang, kurvanya disimpan di sini sehingga run dengan parameter berbeda bisa dibandingkan. Garis tebal adalah run terakhir.</p>
+        <div class="card"><span class="step-no">Langkah 4</span><h3>Bandingkan dengan run sebelumnya</h3><p class="muted">Kurva setiap run disimpan di sini. Garis tebal adalah run terakhir.</p>
           <div class="chart"><canvas id="ch-hy-hist"></canvas></div><div class="scroll" id="hy-histtbl"></div><div class="btn-row"><button class="btn ghost sm" id="hy-clear">Hapus riwayat</button></div></div>
         <div class="card"><h3>Kromosom terbaik</h3><div id="hy-best"></div></div>
       </div>
@@ -319,31 +319,33 @@
 
 <!-- ================= METODOLOGI ================= -->
 <section id="metode">
-  <h2>Cara eksperimen dijalankan</h2>
+  <div class="sim-head"><span class="eyebrow">METODOLOGI</span><h2>Cara eksperimen dijalankan</h2><p class="lead">Ringkasan rancangan eksperimen. Rincian lengkapnya ada di laporan, Bab III.</p></div>
   <div class="grid g2">
-    <div class="card">
+    <div class="card prose">
       <h3>Validasi dan fitness</h3>
-      <p>Setiap dataset dibagi dengan outer stratified 3-fold. Di dalam setiap fold latih, seleksi variabel dan tuning RF memakai inner stratified 3-fold. Fold uji hanya dipakai sekali untuk evaluasi akhir, dan pembagian fold yang sama dipakai semua metode.</p>
-      <code class="formula">F(S) = alpha * E(S) + (1 - alpha) * |S| / p,   alpha = 0,99</code>
-      <p>E(S) adalah 1 - accuracy inner CV dari RF proxy 50 pohon dengan class weight balanced. |S| adalah banyaknya variabel terpilih dan p jumlah variabel asli. Kromosom berisi satu bit per variabel asli, sehingga variabel kategorik dipilih utuh, tidak per dummy.</p>
+      <ol class="steps-m">
+        <li>Data dibagi tiga (outer stratified 3-fold). Dua bagian untuk melatih, satu untuk menguji.</li>
+        <li>Di dalam data latih, seleksi variabel dan tuning RF memakai inner 3-fold.</li>
+        <li>Data uji baru disentuh di akhir, dan pembagian fold-nya sama untuk semua metode.</li>
+      </ol>
+      <code class="formula">F(S) = 0,99 · E(S) + 0,01 · |S| / p</code>
+      <p>E(S) adalah 1 − accuracy dari RF proxy 50 pohon (class weight balanced) pada inner CV, |S| banyak variabel terpilih, dan p banyak variabel asli. Satu bit mewakili satu variabel asli, jadi variabel kategorik ikut atau keluar sebagai satu kesatuan.</p>
     </div>
-    <div class="card">
+    <div class="card prose">
       <h3>Simulated Annealing</h3>
-      <code class="formula">geometric:   T_k = T0 * r^k
-linear:      T_k = T0 - k (T0 - Tmin) / K
-logarithmic: T_k = T0 / ln(k + e)</code>
-      <code class="formula">P(terima) = 1                 bila delta &lt;= 0
-P(terima) = exp(-delta / T_k)  bila delta &gt; 0  (Boltzmann)</code>
-      <p>Tetangga dibuat dengan membalik satu bit. T0 paper = 2p. T0 terkalibrasi = -rata-rata(delta positif) / ln 0,5 dari 10 tetangga solusi awal, sehingga solusi yang sedikit lebih buruk awalnya diterima dengan peluang sekitar 50%. Tmin = 0,001, r = 0,93, K = 50 iterasi.</p>
+      <p>Tetangga dibuat dengan membalik satu bit. Tetangga yang lebih baik langsung diterima. Kalau lebih buruk, ia diterima dengan peluang Boltzmann:</p>
+      <code class="formula">P(terima) = exp(−Δ / T_k),   Δ &gt; 0</code>
+      <p>Suhu turun dengan salah satu dari tiga jadwal: geometric (T0·r<sup>k</sup>), linear, atau logarithmic. Kami memakai dua suhu awal: T0 = 2p dari paper, dan T0 terkalibrasi yang membuat tetangga sedikit lebih buruk diterima sekitar 50% pada awal pencarian. Nilai lain: r = 0,93, Tmin = 0,001, 50 iterasi.</p>
     </div>
-    <div class="card">
+    <div class="card prose">
       <h3>Genetic Algorithm</h3>
-      <p>Populasi 30, 20 generasi, pc = 0,8, pm = 0,2 per bit, elitisme 1. Lima kombinasi operator dijalankan: one-point, two-point, dan uniform crossover dengan tournament (ukuran 3), serta one-point dengan roulette dan rank selection. Roulette memakai bobot 1/fitness karena fitness diminimumkan.</p>
+      <p>Populasi 30 kromosom berjalan 20 generasi dengan pc = 0,8, pm = 0,2 per bit, dan satu individu elit.</p>
+      <p>Kami mencoba lima pasangan operator: one-point, two-point, dan uniform crossover dengan tournament (ukuran 3), serta one-point dengan roulette dan rank. Karena fitness diminimumkan, bobot roulette memakai 1/fitness.</p>
     </div>
-    <div class="card">
+    <div class="card prose">
       <h3>Hybrid SA-GA</h3>
-      <p>Mengikuti kerangka SAGA (Marjit dkk., 2023). Pool acak berisi K0 x 30 = 120 kromosom dikelompokkan dengan KMeans menjadi 30 klaster, lalu diambil individu terbaik tiap klaster. Setiap individu diperbaiki SA selama 20 iterasi (geometric 0,93, penerimaan SAGA), lalu GA berjalan 50 generasi dengan roulette, uniform crossover, serta pc dan pm adaptif.</p>
-      <code class="formula">P(terima) = exp(-(k / T) * (delta / f_sekarang))   (penerimaan SAGA)</code>
+      <p>Mengikuti kerangka SAGA (Marjit dkk., 2023). Sebanyak 120 kromosom acak dikelompokkan KMeans menjadi 30 klaster, dan yang terbaik dari tiap klaster diambil. Ke-30 individu ini dipoles SA selama 20 iterasi, lalu GA berjalan 50 generasi dengan roulette, uniform crossover, serta pc dan pm adaptif.</p>
+      <code class="formula">P(terima) = exp(−(k / T) · (Δ / f_sekarang))</code>
     </div>
   </div>
 
@@ -374,7 +376,7 @@ P(terima) = exp(-delta / T_k)  bila delta &gt; 0  (Boltzmann)</code>
   </div>
   <div class="card" id="referensi" style="margin-top:16px">
     <h3>Paper penunjang</h3>
-    <p class="muted">Paper berikut menjadi dasar rancangan eksperimen. Bagian "Dipakai untuk" menjelaskan perannya dalam project ini.</p>
+    <p class="muted">Empat paper yang menjadi dasar rancangan eksperimen ini.</p>
     <ol class="refs">
       <li><p>Hendro, H., Shiddiqi, A. M., &amp; Saikhu, A. (2026). An enhanced gravitational search algorithm for feature selection in telecom churn prediction. <i>Results in Engineering, 30</i>, 109989.</p>
         <span class="use">Dipakai untuk: keempat dataset churn, fungsi fitness (alpha = 0,99 dan E = 1 − accuracy), skema outer dan inner 3-fold, serta T0 = 2p, cooling rate 0,93, populasi 30, 20 generasi, dan pm 0,2.</span></li>
@@ -396,8 +398,8 @@ P(terima) = exp(-delta / T_k)  bila delta &gt; 0  (Boltzmann)</code>
   <div><b>Data</b><p>Dataset publik yang dipakai Hendro dkk. (2026). Simulator memuat sampel 1.500 baris per dataset tanpa kolom ID; halaman hasil memakai hasil agregat dan log eksperimen.</p></div>
 </div></footer>
 
-<script src="app.js?v=5"></script>
-<script src="engine.js?v=5"></script>
-<script src="sim.js?v=5"></script>
+<script src="app.js?v=6"></script>
+<script src="engine.js?v=6"></script>
+<script src="sim.js?v=6"></script>
 </body>
 </html>
