@@ -64,43 +64,56 @@ const Engine = (() => {
     return { Xc, y, D, blocks, tr, te, fold, k: o.k, p: blocks.length, names: blocks.map(b => b.name), n: rows.length };
   }
 
-  // Random Forest berbasis histogram (fitur sudah dibinning <= 32 bin dari data latih), mengikuti RF proxy
-  // eksperimen: bootstrap, max_features = sqrt, min_samples_leaf = 1, gini, class_weight balanced opsional.
+  // Random Forest berbasis histogram (fitur sudah dibinning <= 32 bin dari data latih).
+  // Opsi mengikuti nama scikit-learn: trees (n_estimators), maxDepth (0 = tanpa batas), minSplit (min_samples_split),
+  // minLeaf (min_samples_leaf), maxFeat ('sqrt' | 'log2' | pecahan | 'all'), crit ('gini' | 'entropy'), cw (class_weight balanced).
+  // Default = RF proxy eksperimen: bootstrap, sqrt, min_samples_leaf 1, gini.
+  const IMP = { gini: (a, b, t) => 1 - (a / t) ** 2 - (b / t) ** 2,
+    entropy: (a, b, t) => (a > 0 ? -(a / t) * Math.log2(a / t) : 0) + (b > 0 ? -(b / t) * Math.log2(b / t) : 0) };
+  function nFeat(mf, n) {
+    if (mf === 'all') return n;
+    if (mf === 'log2') return Math.max(1, Math.floor(Math.log2(n)));
+    if (typeof mf === 'number') return Math.max(1, Math.floor(mf * n));
+    return Math.max(1, Math.floor(Math.sqrt(n)));
+  }
   function fitRF(E, idx, cols, o) {
     const { Xc, y, n: N } = E, r = rng(o.seed || 7), n = idx.length;
+    const maxDepth = o.maxDepth || Infinity, minSplit = Math.max(2, o.minSplit || 2), minLeaf = Math.max(1, o.minLeaf || 1), imp = IMP[o.crit] || IMP.gini;
     let n1 = 0; for (const i of idx) n1 += y[i];
     const w1 = o.cw && n1 ? n / (2 * n1) : 1, w0 = o.cw && n - n1 ? n / (2 * (n - n1)) : 1;
-    const mtry = Math.max(1, Math.floor(Math.sqrt(cols.length))), h0 = new Float64Array(33), h1 = new Float64Array(33);
+    const mtry = Math.min(cols.length, nFeat(o.maxFeat, cols.length)), h0 = new Float64Array(33), h1 = new Float64Array(33), hc = new Int32Array(33);
     const S = new Int32Array(n), pool = Int32Array.from(cols), cap = 2 * n + 1, trees = [];
-    const stA = new Int32Array(cap), stB = new Int32Array(cap), stId = new Int32Array(cap);
+    const stA = new Int32Array(cap), stB = new Int32Array(cap), stId = new Int32Array(cap), stD = new Int32Array(cap);
     for (let t = 0; t < o.trees; t++) {
       for (let q = 0; q < n; q++) S[q] = idx[Math.floor(r() * n)];   // bootstrap
       const feat = new Int32Array(cap).fill(-1), thr = new Int32Array(cap), left = new Int32Array(cap), right = new Int32Array(cap), val = new Float64Array(cap);
-      let nn = 1, sp = 0; stA[0] = 0; stB[0] = n; stId[0] = 0; sp = 1;
+      let nn = 1, sp = 1; stA[0] = 0; stB[0] = n; stId[0] = 0; stD[0] = 0;
       while (sp) {
-        sp--; const a = stA[sp], b = stB[sp], id = stId[sp];
+        sp--; const a = stA[sp], b = stB[sp], id = stId[sp], dep = stD[sp];
         let c0 = 0, c1 = 0; for (let k = a; k < b; k++) { if (y[S[k]]) c1 += w1; else c0 += w0; }
         val[id] = c1 / (c0 + c1);
-        if (!c0 || !c1 || b - a < 2) continue;
-        const tot = c0 + c1, pg = 1 - (c0 / tot) ** 2 - (c1 / tot) ** 2;
+        if (!c0 || !c1 || b - a < minSplit || dep >= maxDepth) continue;
+        const tot = c0 + c1, pImp = imp(c0, c1, tot), cnt = b - a;
         let best = 1e-12, bf = -1, bt = 0;
         for (let q = 0; q < mtry; q++) {
           const k2 = q + Math.floor(r() * (pool.length - q)), f = pool[k2]; pool[k2] = pool[q]; pool[q] = f;
-          const base = f * N; h0.fill(0); h1.fill(0); let mx = 0;
-          for (let k = a; k < b; k++) { const i = S[k], bin = Xc[base + i]; if (y[i]) h1[bin] += w1; else h0[bin] += w0; if (bin > mx) mx = bin; }
-          let l0 = 0, l1 = 0;
+          const base = f * N; h0.fill(0); h1.fill(0); hc.fill(0); let mx = 0;
+          for (let k = a; k < b; k++) { const i = S[k], bin = Xc[base + i]; if (y[i]) h1[bin] += w1; else h0[bin] += w0; hc[bin]++; if (bin > mx) mx = bin; }
+          let l0 = 0, l1 = 0, lc = 0;
           for (let bin = 0; bin < mx; bin++) {
-            l0 += h0[bin]; l1 += h1[bin]; const lt = l0 + l1, rt = tot - lt; if (lt <= 0 || rt <= 0) continue;
-            const r0 = c0 - l0, r1 = c1 - l1, g = (lt - (l0 * l0 + l1 * l1) / lt + rt - (r0 * r0 + r1 * r1) / rt) / tot;
-            if (pg - g > best) { best = pg - g; bf = f; bt = bin; }
+            l0 += h0[bin]; l1 += h1[bin]; lc += hc[bin];
+            if (lc < minLeaf || cnt - lc < minLeaf) continue;
+            const lt = l0 + l1, rt = tot - lt; if (lt <= 0 || rt <= 0) continue;
+            const g = pImp - (lt * imp(l0, l1, lt) + rt * imp(c0 - l0, c1 - l1, rt)) / tot;
+            if (g > best) { best = g; bf = f; bt = bin; }
           }
         }
         if (bf < 0) continue;
         let i1 = a, i2 = b - 1; const base = bf * N;          // partisi in-place
         while (i1 <= i2) { if (Xc[base + S[i1]] <= bt) i1++; else { const tmp = S[i1]; S[i1] = S[i2]; S[i2] = tmp; i2--; } }
         feat[id] = bf; thr[id] = bt; left[id] = nn++; right[id] = nn++;
-        stA[sp] = a; stB[sp] = i1; stId[sp] = left[id]; sp++;
-        stA[sp] = i1; stB[sp] = b; stId[sp] = right[id]; sp++;
+        stA[sp] = a; stB[sp] = i1; stId[sp] = left[id]; stD[sp] = dep + 1; sp++;
+        stA[sp] = i1; stB[sp] = b; stId[sp] = right[id]; stD[sp] = dep + 1; sp++;
       }
       trees.push({ feat: feat.slice(0, nn), thr: thr.slice(0, nn), left: left.slice(0, nn), right: right.slice(0, nn), val: val.slice(0, nn) });
     }
@@ -140,8 +153,13 @@ const Engine = (() => {
     };
     fn.evals = 0; return fn;
   }
-  function testEval(E, mask, o) {
-    const cols = colsOf(E, mask); return scores(E.te.map(i => E.y[i]), predict(E, fitRF(E, E.tr, cols, { trees: 100, cw: o.cw, seed: 5 }), E.te));
+  // Model akhir: RF dengan parameter dari panel Random Forest, dilatih pada seluruh data latih, diuji sekali pada data uji.
+  function testEval(E, mask, rf) {
+    const cols = colsOf(E, mask), t0 = Date.now();
+    const trees = fitRF(E, E.tr, cols, { seed: 5, ...rf });
+    const out = scores(E.te.map(i => E.y[i]), predict(E, trees, E.te));
+    out.trainSec = (Date.now() - t0) / 1000; out.nodes = trees.reduce((a, t) => a + t.feat.length, 0) / trees.length;
+    return out;
   }
   const ensureNonempty = (m, r) => { if (!m.some(Boolean)) m[Math.floor(r() * m.length)] = 1; return m; };
   const randMask = (p, r, q = .5) => ensureNonempty(Array.from({ length: p }, () => r() < q ? 1 : 0), r);

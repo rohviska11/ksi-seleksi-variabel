@@ -2,7 +2,8 @@
 const DS = ['D1', 'D2', 'D3', 'D4'];
 const FAM = ['RF', 'RF-EFI', 'RF-SA', 'RF-GA', 'RF-SA-GA'];
 const FAM_LABEL = { 'RF': 'RF', 'RF-EFI': 'EFI', 'RF-SA': 'SA', 'RF-GA': 'GA', 'RF-SA-GA': 'SA-GA' };
-const COLOR = { 'RF': '#7a7184', 'RF-EFI': '#8a6cb8', 'RF-SA': '#5e3a8f', 'RF-GA': '#b4436c', 'RF-SA-GA': '#b8914f' };
+const COLOR = { 'RF': '#8a949a', 'RF-EFI': '#7d9bb8', 'RF-SA': '#c48a2c', 'RF-GA': '#2f6f6a', 'RF-SA-GA': '#41566e' };
+const FAM_NAME = { 'RF': 'RF tanpa seleksi', 'RF-EFI': 'RF-EFI', 'RF-SA': 'RF-SA', 'RF-GA': 'RF-GA', 'RF-SA-GA': 'RF hybrid SA-GA' };
 const METRICS = ['F1', 'Accuracy', 'Precision', 'Recall', 'ROC_AUC', 'PR_AUC'];
 const DATA = {}; let OVERALL = null;
 const CH = {};
@@ -24,64 +25,39 @@ const mainOf = (d, fam) => DATA[d].main_configs[fam];
 const avg = (runs, k) => mean(runs.map(r => r[k]).filter(v => v != null));
 
 // ---------------- navigasi (hash) ----------------
-const CRUMB = { beranda: ['Beranda'], 'sim-ga': ['Simulator', 'Genetic Algorithm'], 'sim-sa': ['Simulator', 'Simulated Annealing'], 'sim-hy': ['Simulator', 'Hybrid SA-GA'],
-  ringkasan: ['Hasil Eksperimen', 'Ringkasan'], eksplorasi: ['Hasil Eksperimen', 'Eksplorasi per konfigurasi'], sensitivitas: ['Hasil Eksperimen', 'Sensitivitas parameter'], metode: ['Metodologi & Referensi'] };
+const CRUMB = { beranda: ['Beranda'], latar: ['Penelitian', 'Latar Belakang'], dataset: ['Penelitian', 'Dataset'], metode: ['Penelitian', 'Metodologi'],
+  'sim-ga': ['Simulator', 'Genetic Algorithm'], 'sim-sa': ['Simulator', 'Simulated Annealing'], 'sim-hy': ['Simulator', 'Hybrid SA-GA'],
+  hasil: ['Hasil', 'Hasil Eksperimen'], perbandingan: ['Hasil', 'Perbandingan Metode'], eksplorasi: ['Hasil', 'Eksplorasi Konfigurasi'],
+  sensitivitas: ['Hasil', 'Sensitivitas Parameter'], referensi: ['Pustaka', 'Referensi'] };
+const side = document.getElementById('side'), menuBtn = document.getElementById('menu-btn');
+const setMenu = open => { side.classList.toggle('open', open); menuBtn.setAttribute('aria-expanded', open); };
+menuBtn.onclick = () => setMenu(!side.classList.contains('open'));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
 function route() {
   const target = document.getElementById(location.hash.slice(1) || 'beranda');
   const sec = target && target.closest('main > section');
   if (!sec) return;
   const id = sec.id;
   document.querySelectorAll('main > section').forEach(s => s.classList.toggle('on', s === sec));
-  document.querySelectorAll('.menu a[data-tab]').forEach(a => a.classList.toggle('on', a.dataset.tab === id));
-  document.querySelectorAll('.dd').forEach(d => { d.classList.toggle('on', !!d.querySelector(`[data-tab="${id}"]`)); d.classList.remove('open'); });
-  document.getElementById('data-bar').style.display = id.startsWith('sim') ? '' : 'none';
-  document.getElementById('crumb').innerHTML = ['<a href="#beranda">Beranda</a>', ...CRUMB[id].filter(x => x !== 'Beranda')].join('<span>/</span>');
-  document.body.classList.toggle('home', id === 'beranda');
-  if (target !== sec) setTimeout(() => target.scrollIntoView({ behavior: 'smooth' }), 50); else window.scrollTo({ top: 0 });
+  document.querySelectorAll('.side-nav a').forEach(a => { const on = a.dataset.tab === id; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  const setup = document.getElementById('sim-setup');
+  if (id.startsWith('sim')) { sec.querySelector('.sim-head').after(setup); setup.style.display = ''; } else setup.style.display = 'none';
+  document.getElementById('crumb').textContent = CRUMB[id].join(' / ');
+  document.title = `${CRUMB[id].at(-1)} · Seleksi Variabel Churn`;
+  setMenu(false);
+  if (target !== sec) setTimeout(() => target.scrollIntoView(), 50); else window.scrollTo({ top: 0 });
+  if (id === 'hasil' || id === 'perbandingan') Object.values(CH).forEach(c => c.resize());
 }
 window.addEventListener('hashchange', route);
-document.querySelectorAll('.dd > button').forEach(b => b.onclick = e => { e.stopPropagation(); const d = b.parentElement, o = d.classList.contains('open'); document.querySelectorAll('.dd').forEach(x => x.classList.remove('open')); d.classList.toggle('open', !o); });
-document.addEventListener('click', () => document.querySelectorAll('.dd').forEach(x => x.classList.remove('open')));
 route();
-
-// animasi muncul saat di-scroll dan penghitung angka di beranda
-const IO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); IO.unobserve(e.target); } }), { threshold: .12 });
-document.querySelectorAll('.reveal').forEach(el => IO.observe(el));
-document.querySelectorAll('[data-count]').forEach(el => { const n = +el.dataset.count; let k = 0; const t = setInterval(() => { el.textContent = ++k; if (k >= n) clearInterval(t); }, 220); });
-
-// latar beranda: deretan kromosom 0/1 yang terus berubah (seleksi + mutasi), digambar di canvas
-(() => {
-  const cv = document.getElementById('hero-bits'); if (!cv) return;
-  const ctx = cv.getContext('2d'), S = 18, G = 4; let cols = 0, rows = 0, grid = [], hl = [];
-  const size = () => { cv.width = cv.clientWidth; cv.height = cv.clientHeight; cols = Math.ceil(cv.width / (S + G)); rows = Math.ceil(cv.height / (S + G)); grid = Array.from({ length: rows * cols }, () => ({ b: Math.random() < .5, a: Math.random() })); };
-  size(); window.addEventListener('resize', size);
-  const draw = () => {
-    if (!document.body.classList.contains('home')) return requestAnimationFrame(draw);
-    ctx.clearRect(0, 0, cv.width, cv.height);
-    for (let k = 0; k < 6; k++) { const c = grid[Math.floor(Math.random() * grid.length)]; c.b = !c.b; c.a = 1; }
-    if (Math.random() < .03) hl = [Math.floor(Math.random() * rows), 60];
-    grid.forEach((c, i) => {
-      const r = Math.floor(i / cols), x = (i % cols) * (S + G), y = r * (S + G);
-      c.a = Math.max(.12, c.a * .985);
-      const lit = hl[1] > 0 && r === hl[0];
-      ctx.fillStyle = c.b ? `rgba(${lit ? '201,162,39' : '255,255,255'},${(lit ? .55 : .16) * c.a + .04})` : `rgba(255,255,255,${.03 + .04 * c.a})`;
-      ctx.fillRect(x, y, S, S);
-    });
-    if (hl[1] > 0) hl[1]--;
-    requestAnimationFrame(draw);
-  };
-  requestAnimationFrame(draw);
-})();
 
 // ---------------- ringkasan ----------------
 let sumMetric = 'F1';
 function renderSummary() {
   const disc = Object.fromEntries(OVERALL.fitness_discrimination.map(r => [r.Dataset, r]));
-  $('#ds-cards').innerHTML = OVERALL.dataset_characteristics.map(c => `
-    <div class="card ds-card"><div><span class="tag">${c.Dataset}</span><b>${c.Nama.replace(/^Dataset \d - /, '')}</b></div>
-    <dl><dt>Pelanggan</dt><dd>${c.n.toLocaleString('id-ID')}</dd><dt>Variabel</dt><dd>${c['p (variabel)']} (ruang ${c['ruang pencarian']})</dd>
-    <dt>Churn</dt><dd>${f(c['churn (%)'], 2)}%</dd><dt>Fitness vs mayoritas</dt><dd>${f(disc[c.Dataset]['perbaikan relatif terhadap mayoritas (%)'], 1)}% lebih baik</dd></dl></div>`).join('');
-  const opts = [['F1', 'F1'], ['Accuracy', 'Accuracy'], ['PR_AUC', 'PR-AUC'], ['ROC_AUC', 'ROC-AUC'], ['n_features', 'Jumlah variabel'], ['sel_time', 'Waktu seleksi (s)']];
+  $('#ds-table').innerHTML = tableHTML(['Dataset', 'Nama', 'Pelanggan', 'Variabel (p)', 'Ruang pencarian', 'Churn (%)'],
+    OVERALL.dataset_characteristics.map(c => [c.Dataset, c.Nama.replace(/^Dataset \d - /, ''), c.n.toLocaleString('id-ID'), c['p (variabel)'], String(c['ruang pencarian']).replace(/2^(d+)/, '2<sup>$1</sup>'), f(c['churn (%)'], 2)]));
+  const opts = [['F1', 'F1'], ['Recall', 'Recall'], ['Precision', 'Precision'], ['Accuracy', 'Accuracy'], ['PR_AUC', 'PR-AUC'], ['ROC_AUC', 'ROC-AUC'], ['n_features', 'Jumlah variabel'], ['sel_time', 'Waktu seleksi (s)']];
   pills($('#sum-metric'), opts, sumMetric, v => { sumMetric = v; renderSummary(); });
   chart('ch-sum', {
     type: 'bar',
@@ -93,6 +69,28 @@ function renderSummary() {
     fr.map(r => [r.Metrik, r.Blok, ...FAM.map(m => f(r[m], 2)), f(r['p-value'], 3), f(r['CD Nemenyi'], 2)]));
   $('#tbl-discr').innerHTML = tableHTML(['Dataset', 'Error mayoritas', 'Fitness min', 'Fitness rata-rata', 'Fitness maks', 'Perbaikan (%)'],
     OVERALL.fitness_discrimination.map(r => [r.Dataset, f(r['error mayoritas'], 4), f(r.min, 4), f(r.mean, 4), f(r.max, 4), f(r['perbaikan relatif terhadap mayoritas (%)'], 1)]));
+}
+
+// ---------------- hasil eksperimen per dataset ----------------
+let HS = 'D1';
+function renderHasil() {
+  pills($('#hs-ds'), DS.map(x => [x, x]), HS, v => { HS = v; renderHasil(); });
+  const p = DATA[HS].p, rows = FAM.map(fam => {
+    const R = runsOf(HS, mainOf(HS, fam)), F1 = R.map(r => r.F1), nf = avg(R, 'n_features');
+    return { fam, cfg: mainOf(HS, fam), R, acc: avg(R, 'Accuracy'), prec: avg(R, 'Precision'), rec: avg(R, 'Recall'), f1: mean(F1), f1sd: sd(F1), auc: avg(R, 'ROC_AUC'), nf, red: 100 * (1 - nf / p), t: avg(R, 'sel_time') };
+  });
+  const best = rows.reduce((b, r, i) => r.f1 > rows[b].f1 ? i : b, 0);
+  $('#hs-table').innerHTML = tableHTML(['Metode', 'Konfigurasi', 'Accuracy', 'Precision', 'Recall', 'F1 ± sd', 'ROC-AUC', 'Variabel', 'Reduksi', 'Waktu seleksi'],
+    rows.map(r => [FAM_NAME[r.fam], r.cfg.replace(/^RF-?/, '') || '-', f(r.acc), f(r.prec), f(r.rec), `${f(r.f1)} ± ${f(r.f1sd)}`, f(r.auc), `${f(r.nf, 1)} / ${p}`, `${f(r.red, 1)}%`, `${f(r.t, 0)} s`]), best);
+  $('#hs-note').textContent = `Baris yang disorot memiliki F1 rata-rata tertinggi pada ${HS}. Reduksi = 1 − (rata-rata variabel terpilih / ${p}). Waktu seleksi tidak termasuk tuning Random Forest; waktu pada D2 dan D3 terpengaruh beban mesin saat eksperimen.`;
+  $('#hs-cm').innerHTML = rows.map(r => {
+    const t = k => r.R.reduce((a, x) => a + x[k], 0), tn = t('tn'), fp = t('fp'), fn = t('fn'), tp = t('tp'), n0 = tn + fp, n1 = fn + tp;
+    const cell = (v, n, ok) => `<td class="${ok ? 'ok' : 'err'}" style="--a:${(v / n).toFixed(3)}"><b>${v.toLocaleString('id-ID')}</b><span>${f(100 * v / n, 1)}%</span></td>`;
+    return `<figure class="cm-fig"><figcaption>${FAM_NAME[r.fam]}</figcaption><table class="cm">
+      <tr><th></th><th>Prediksi tidak churn</th><th>Prediksi churn</th></tr>
+      <tr><th>Aktual tidak churn</th>${cell(tn, n0, 1)}${cell(fp, n0, 0)}</tr>
+      <tr><th>Aktual churn</th>${cell(fn, n1, 0)}${cell(tp, n1, 1)}</tr></table></figure>`;
+  }).join('');
 }
 
 // ---------------- eksplorasi ----------------
@@ -255,13 +253,14 @@ window.READY = (async () => {
   const get = n => fetch(`data/${n}.json`).then(r => r.json());
   OVERALL = await get('overall');
   for (const d of DS) DATA[d] = await get(d);
-  Chart.defaults.font.family = 'Inter,"Segoe UI",system-ui,sans-serif';
-  Chart.defaults.color = '#3c4a50';
-  renderSummary();
+  Chart.defaults.font.family = '"Public Sans","Segoe UI",system-ui,sans-serif';
+  Chart.defaults.color = '#3d4a4f';
+  Chart.defaults.borderColor = '#e4e1d8';
+  renderSummary(); renderHasil();
   setControls(mainOf('D1', 'RF-GA')); setControls(mainOf('D1', 'RF-SA'));
   renderExplorer();
   renderSensFactors(); renderSens();
   renderManual();
-  const sp = document.getElementById('splash'); setTimeout(() => sp.classList.add('hide'), 600); setTimeout(() => sp.remove(), 1500);
+  document.getElementById('splash').remove();
 })().catch(e => {
-  console.error(e); document.getElementById('splash')?.remove(); document.querySelector('main').insertAdjacentHTML('afterbegin', `<div class="note">Gagal memuat data: ${e.message}. Buka lewat server (GitHub Pages atau python -m http.server), bukan langsung dari file.</div>`); });
+  console.error(e); document.getElementById('splash')?.remove(); document.querySelector('main').insertAdjacentHTML('afterbegin', `<div class="note err" role="alert">Gagal memuat data: ${e.message}. Buka lewat server (GitHub Pages atau python -m http.server), bukan langsung dari file.</div>`); });
