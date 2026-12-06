@@ -56,7 +56,7 @@ let sumMetric = 'F1';
 function renderSummary() {
   const disc = Object.fromEntries(OVERALL.fitness_discrimination.map(r => [r.Dataset, r]));
   $('#ds-table').innerHTML = tableHTML(['Dataset', 'Nama', 'Pelanggan', 'Variabel (p)', 'Ruang pencarian', 'Churn (%)'],
-    OVERALL.dataset_characteristics.map(c => [c.Dataset, c.Nama.replace(/^Dataset \d - /, ''), c.n.toLocaleString('id-ID'), c['p (variabel)'], String(c['ruang pencarian']).replace(/2^(d+)/, '2<sup>$1</sup>'), f(c['churn (%)'], 2)]));
+    OVERALL.dataset_characteristics.map(c => [c.Dataset, c.Nama.replace(/^Dataset \d - /, ''), c.n.toLocaleString('id-ID'), c['p (variabel)'], String(c['ruang pencarian']).replace(/2\^(\d+)/, '2<sup>$1</sup>'), f(c['churn (%)'], 2)]));
   const opts = [['F1', 'F1'], ['Recall', 'Recall'], ['Precision', 'Precision'], ['Accuracy', 'Accuracy'], ['PR_AUC', 'PR-AUC'], ['ROC_AUC', 'ROC-AUC'], ['n_features', 'Jumlah variabel'], ['sel_time', 'Waktu seleksi (s)']];
   pills($('#sum-metric'), opts, sumMetric, v => { sumMetric = v; renderSummary(); });
   chart('ch-sum', {
