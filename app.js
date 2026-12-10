@@ -250,16 +250,6 @@ function renderManual() {
     M.ga_ops.map(r => [r.Pair, bits(r.Parent1), f(+r.Parent1_Fitness, 4), bits(r.Parent2), f(+r.Parent2_Fitness, 4), `${f(+r.U_Crossover, 3)} / ${r.Pc}`, r.Crossover, bits(r.Child_Before_Mutation), r.Mutated_Bits || '-', bits(r.Child_After_Mutation)]));
 }
 
-// ---------------- beranda: contoh kromosom asli dari eksperimen ----------------
-function renderHeroChrom() {
-  const d = 'D1', r = runsOf(d, mainOf(d, 'RF-GA'))[0], used = new Set(r.features), vars = DATA[d].variables;
-  const bitsHTML = vars.map((v, i) => `<i class="${used.has(v) ? 'on' : ''}" title="${v}: ${used.has(v) ? 'dipakai' : 'tidak dipakai'}" style="animation-delay:${.7 + i * .04}s"></i>`).join('');
-  $('#hero-chrom').innerHTML = `<small>Hasil eksperimen</small><h3>Kromosom terbaik GA di Dataset 1</h3>
-    <div class="hc-bits">${bitsHTML}</div>
-    <div class="hc-key"><span><i class="on"></i>variabel dipakai</span><span><i></i>tidak dipakai</span></div>
-    <div class="hc-foot"><div><b>${used.size} / ${vars.length}</b>variabel dipakai</div><div><b>${f(+r.F1, 3)}</b>F1 data uji, fold ${r.fold}</div></div>`;
-}
-
 // ---------------- dataset ----------------
 let DSX = 'D1';
 function renderDataset() {
@@ -299,7 +289,7 @@ window.READY = (async () => {
   renderExplorer();
   renderSensFactors(); renderSens();
   renderManual();
-  EDA = await get('eda'); renderDataset(); renderHeroChrom();
+  EDA = await get('eda'); renderDataset();
   const sp = document.getElementById('splash'); setTimeout(() => sp.classList.add('hide'), 600); setTimeout(() => sp.remove(), 1500);
 })().catch(e => {
   console.error(e); document.getElementById('splash')?.remove(); document.querySelector('main').insertAdjacentHTML('afterbegin', `<div class="note">Gagal memuat data: ${e.message}. Buka lewat server (GitHub Pages atau python -m http.server), bukan langsung dari file.</div>`); });

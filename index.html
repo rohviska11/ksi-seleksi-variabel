@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;1,400;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=22">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false})"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -64,14 +64,11 @@
 <section id="beranda">
   <div class="hero">
     <canvas id="hero-bits" aria-hidden="true"></canvas>
-    <div class="hero-top">
     <div class="hero-in">
       <span class="kicker anim" style="--d:.1s">Final Project · Komputasi Statistik Intensif</span>
       <h1 class="anim" style="--d:.25s">Variabel mana yang perlu dipakai untuk memprediksi <em>churn</em>?</h1>
       <p class="anim" style="--d:.45s">Perbandingan Random Forest tanpa seleksi variabel dengan EFI, SA, GA, dan hybrid SA-GA pada empat dataset churn. Coba SA dan GA langsung di browser dan ikuti prosesnya langkah demi langkah.</p>
       <div class="hero-cta anim" style="--d:.65s"><a class="btn big-cta" href="#sim-ga">Mulai simulasi</a><a class="btn ghost big-cta light" href="#ringkasan">Lihat hasil eksperimen</a></div>
-    </div>
-    <div class="hero-chrom anim" style="--d:.6s" id="hero-chrom" aria-label="Contoh kromosom dari eksperimen"></div>
     </div>
     <div class="hero-stats anim" style="--d:.85s">
       <div><b data-count="4">0</b><span>dataset churn telekomunikasi</span></div>
@@ -346,7 +343,7 @@
 <!-- ================= METODOLOGI ================= -->
 <section id="metode">
   <div class="sim-head"><span class="eyebrow">METODOLOGI</span><h2>Cara eksperimen dijalankan</h2><p class="lead">Ringkasan rancangan eksperimen. Rincian lengkapnya ada di laporan, Bab III.</p></div>
-  <div class="grid g2">
+  <div class="grid g2 met2">
     <div class="card prose">
       <h3>Validasi dan fitness</h3>
       <ol class="steps-m">
@@ -359,14 +356,14 @@
     </div>
     <div class="card prose">
       <h3>Simulated Annealing</h3>
-      <p>Tetangga dibuat dengan membalik satu bit. Tetangga yang lebih baik langsung diterima. Kalau lebih buruk (\(\Delta = F(S') - F(S) &gt; 0\)), ia diterima dengan peluang Boltzmann:</p>
+      <p>Tetangga dibuat dengan membalik satu bit. Tetangga yang lebih baik langsung diterima. Tetangga yang lebih buruk (\(\Delta = F(S') - F(S) &gt; 0\)) masih bisa diterima dengan peluang Boltzmann:</p>
       <div class="eq">$$P(\text{terima}) = \exp\!\left(-\frac{\Delta}{T_k}\right)$$</div>
-      <p>Suhu turun dengan salah satu dari tiga jadwal: geometric \(T_k = T_0\,r^k\), linear, atau logarithmic. Kami memakai dua suhu awal: T0 = 2p dari paper, dan T0 terkalibrasi yang membuat tetangga sedikit lebih buruk diterima sekitar 50% pada awal pencarian. Nilai lain: r = 0,93, Tmin = 0,001, 50 iterasi.</p>
+      <p>Suhu turun dengan salah satu dari tiga jadwal: geometric \(T_k = T_0\,r^k\), linear, atau logarithmic. Dua suhu awal diuji: T0 = 2p dari paper dan T0 terkalibrasi, yaitu suhu yang membuat tetangga sedikit lebih buruk diterima sekitar 50% di awal pencarian. Parameter lainnya r = 0,93, Tmin = 0,001, dan 50 iterasi.</p>
     </div>
     <div class="card prose">
       <h3>Genetic Algorithm</h3>
       <p>Populasi 30 kromosom berjalan 20 generasi dengan pc = 0,8, pm = 0,2 per bit, dan satu individu elit.</p>
-      <p>Kami mencoba lima pasangan operator: one-point, two-point, dan uniform crossover dengan tournament (ukuran 3), serta one-point dengan roulette dan rank. Karena fitness diminimumkan, bobot roulette memakai 1/fitness.</p>
+      <p>Lima pasangan operator diuji: one-point, two-point, dan uniform crossover dengan tournament (ukuran 3), serta one-point dengan roulette dan rank. Fitness diminimumkan, sehingga bobot roulette memakai 1/fitness.</p>
     </div>
     <div class="card prose">
       <h3>Hybrid SA-GA</h3>
@@ -376,7 +373,7 @@
   </div>
 
   <div class="card" style="margin-top:16px">
-    <h3>Sumber parameter</h3>
+    <h3>Nilai parameter eksperimen dan sumbernya</h3><p class="muted">Nilai-nilai ini dipakai pada eksperimen utama dan menjadi nilai "optimal" di simulator. Kombinasi lain bisa dicoba sendiri di simulator.</p>
     <div class="scroll"><table>
       <tr><th class="l">Parameter</th><th class="l">Nilai</th><th class="l">Sumber</th></tr>
       <tr><td>Outer / inner CV</td><td class="l">3 / 3 fold</td><td class="l">GRAS Bagian 4.2</td></tr>
@@ -424,7 +421,7 @@
   <div><b>Data</b><p>Dataset publik yang dipakai Hendro dkk. (2026). Simulator memuat sampel 1.500 baris per dataset tanpa kolom ID; halaman hasil memakai hasil agregat dan log eksperimen.</p></div>
 </div></footer>
 
-<script src="app.js?v=21"></script>
+<script src="app.js?v=22"></script>
 <script src="engine.js?v=12"></script>
 <script src="sim.js?v=20"></script>
 </body>
