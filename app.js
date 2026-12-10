@@ -73,6 +73,42 @@ document.querySelectorAll('[data-count]').forEach(el => { const n = +el.dataset.
   requestAnimationFrame(draw);
 })();
 
+// beranda: ilustrasi optimum lokal vs global (lanskap fitness buatan, bukan data)
+(() => {
+  const svg = document.getElementById('opt-viz'); if (!svg) return;
+  const g = (x, m, s) => Math.exp(-((x - m) ** 2) / (2 * s * s));
+  const F = x => 0.55 - 0.28 * g(x, 0.25, 0.07) - 0.5 * g(x, 0.72, 0.08) + 0.1 * (x - 0.5) ** 2;   // diminimumkan
+  const X = x => 20 + x * 420, Y = x => 236 - (F(x) / 0.6) * 196;
+  const pts = Array.from({ length: 121 }, (_, i) => i / 120);
+  const line = pts.map((x, i) => `${i ? 'L' : 'M'}${X(x).toFixed(1)},${Y(x).toFixed(1)}`).join('');
+  svg.innerHTML = `<defs><linearGradient id="ofill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8bbfdd" stop-opacity=".35"/><stop offset="1" stop-color="#8bbfdd" stop-opacity="0"/></linearGradient></defs>
+    <path d="${line}L440,262L20,262Z" fill="url(#ofill)"/><path d="${line}" fill="none" stroke="#b0cde3" stroke-width="2.5"/>
+    <g font-size="12" fill="#fff" font-family="Plus Jakarta Sans,sans-serif">
+      <line x1="${X(.25)}" y1="${Y(.25) + 8}" x2="${X(.25)}" y2="252" stroke="#fff" stroke-opacity=".35" stroke-dasharray="3 3"/><text x="${X(.25)}" y="266" text-anchor="middle" opacity=".85">optimum lokal</text>
+      <line x1="${X(.72)}" y1="${Y(.72) + 8}" x2="${X(.72)}" y2="252" stroke="#e9c46a" stroke-opacity=".7" stroke-dasharray="3 3"/><text x="${X(.72)}" y="266" text-anchor="middle" fill="#e9c46a" font-weight="700">optimum global</text>
+      <text x="22" y="18" opacity=".7">fitness (makin rendah makin baik)</text>
+      <text id="opt-msg" x="${X(.47)}" y="${Y(.47) - 26}" text-anchor="middle" fill="#e9c46a" opacity="0">solusi lebih buruk diterima</text>
+    </g><path id="opt-trail" fill="none" stroke="#e9c46a" stroke-width="1.5" stroke-opacity=".5"/>
+    <circle id="opt-g" r="8" fill="#c3ccd6" stroke="#1d3d5e" stroke-width="1.5"/><circle id="opt-s" r="8" fill="#e9c46a" stroke="#1d3d5e" stroke-width="1.5"/>`;
+  // lintasan: [waktu 0..1, posisi]; SA sempat naik bukit lalu turun ke lembah terdalam
+  const SA = [[0, .05], [.08, .16], [.13, .11], [.2, .23], [.26, .29], [.31, .21], [.38, .34], [.45, .43], [.5, .49], [.56, .6], [.62, .8], [.68, .66], [.74, .76], [.8, .7], [.86, .735], [1, .72]];
+  const GR = [[0, .05], [.12, .17], [.2, .25], [1, .25]];
+  const at = (K, t) => { for (let i = 1; i < K.length; i++) if (t <= K[i][0]) { const [t0, a] = K[i - 1], [t1, b] = K[i], u = (t - t0) / (t1 - t0), e = u * u * (3 - 2 * u); return a + (b - a) * e; } return K[K.length - 1][1]; };
+  const put = (id, x) => { const c = document.getElementById(id); c.setAttribute('cx', X(x)); c.setAttribute('cy', Y(x) - 8); };
+  const msg = document.getElementById('opt-msg'), trail = document.getElementById('opt-trail'), temp = document.getElementById('opt-temp');
+  const D = 9000, HOLD = 2500;
+  const frame = t => {
+    put('opt-g', at(GR, t)); const xs = at(SA, t); put('opt-s', xs);
+    const hist = []; for (let k = 0; k <= 40; k++) { const x = at(SA, t * k / 40); hist.push(`${k ? 'L' : 'M'}${X(x).toFixed(1)},${(Y(x) - 8).toFixed(1)}`); } trail.setAttribute('d', hist.join(''));
+    msg.setAttribute('opacity', t > .36 && t < .54 ? 1 : 0);
+    temp.style.width = `${Math.max(4, 100 * Math.pow(0.04, t))}%`;
+  };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return frame(1);
+  let t0 = null;
+  const loop = now => { if (t0 === null) t0 = now; const e = (now - t0) % (D + HOLD); if (document.body.classList.contains('home')) frame(Math.min(1, e / D)); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+})();
+
 // ---------------- ringkasan ----------------
 let sumMetric = 'F1';
 function renderSummary() {

@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;1,400;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="style.css?v=23">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false})"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -64,11 +64,17 @@
 <section id="beranda">
   <div class="hero">
     <canvas id="hero-bits" aria-hidden="true"></canvas>
+    <div class="hero-top">
     <div class="hero-in">
       <span class="kicker anim" style="--d:.1s">Final Project · Komputasi Statistik Intensif</span>
       <h1 class="anim" style="--d:.25s">Variabel mana yang perlu dipakai untuk memprediksi <em>churn</em>?</h1>
       <p class="anim" style="--d:.45s">Perbandingan Random Forest tanpa seleksi variabel dengan EFI, SA, GA, dan hybrid SA-GA pada empat dataset churn. Coba SA dan GA langsung di browser dan ikuti prosesnya langkah demi langkah.</p>
       <div class="hero-cta anim" style="--d:.65s"><a class="btn big-cta" href="#sim-ga">Mulai simulasi</a><a class="btn ghost big-cta light" href="#ringkasan">Lihat hasil eksperimen</a></div>
+    </div>
+    <figure class="hero-viz anim" style="--d:.6s">
+      <svg id="opt-viz" viewBox="0 0 460 270" role="img" aria-label="Animasi: pencarian serakah berhenti di optimum lokal, SA keluar menuju optimum global"></svg>
+      <figcaption><span><i class="dot g"></i>Pencarian serakah</span><span><i class="dot s"></i>Simulated Annealing</span><span class="tbar">Suhu <b><i id="opt-temp"></i></b></span></figcaption>
+    </figure>
     </div>
     <div class="hero-stats anim" style="--d:.85s">
       <div><b data-count="4">0</b><span>dataset churn telekomunikasi</span></div>
@@ -421,7 +427,7 @@
   <div><b>Data</b><p>Dataset publik yang dipakai Hendro dkk. (2026). Simulator memuat sampel 1.500 baris per dataset tanpa kolom ID; halaman hasil memakai hasil agregat dan log eksperimen.</p></div>
 </div></footer>
 
-<script src="app.js?v=22"></script>
+<script src="app.js?v=23"></script>
 <script src="engine.js?v=12"></script>
 <script src="sim.js?v=20"></script>
 </body>
