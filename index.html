@@ -128,7 +128,7 @@
       <div class="findings">
         <div class="f-card reveal"><b>2,00</b><p>Rata-rata peringkat F1 RF tanpa seleksi, paling baik di antara lima metode. GA di urutan kedua (2,50).</p></div>
         <div class="f-card reveal"><b>p ≥ 0,33</b><p>Uji Friedman pada F1 tidak signifikan. Perbedaan kelima metode belum nyata secara statistik.</p></div>
-        <div class="f-card reveal"><b>± separuh</b><p>SA, GA, dan hybrid cukup memakai separuh sampai dua pertiga variabel, dengan F1 yang mendekati RF.</p></div>
+        <div class="f-card reveal"><b>50–67%</b><p>Porsi variabel yang dipakai SA, GA, dan hybrid, dengan F1 yang mendekati RF tanpa seleksi.</p></div>
         <div class="f-card reveal"><b>1 dari 4</b><p>Fitness hybrid hanya mengalahkan GA di D1, padahal waktunya 1,7 sampai 5,6 kali GA.</p></div>
       </div>
       <a class="more-link" href="#ringkasan">Lihat ringkasan lengkap →</a>
@@ -201,7 +201,7 @@
   </div>
 </section>
 <section id="sim-hy">
-  <div class="sim-head"><span class="eyebrow">SIMULASI HYBRID SA-GA</span><h2>Hybrid SA-GA (kerangka SAGA)</h2><p class="lead">Pool acak dikelompokkan dengan KMeans, wakil tiap klaster dipoles SA, lalu diteruskan ke GA dengan pc dan pm adaptif.</p></div>
+  <div class="sim-head"><span class="eyebrow">SIMULASI HYBRID SA-GA</span><h2>Hybrid SA-GA (kerangka SAGA)</h2><p class="lead">Kromosom acak dikelompokkan dengan KMeans. Kromosom terbaik dari tiap klaster diperbaiki dengan SA, lalu dilanjutkan GA yang pc dan pm-nya menyesuaikan selama pencarian.</p></div>
   <div class="panel">
     <div class="card ctrl">
       <div class="ctrl-h"><div><span class="step-no">Langkah 2</span><b>Atur hyperparameter</b></div><button class="btn ghost sm" id="hy-reset">Semua ke optimal</button></div>
@@ -309,7 +309,7 @@
 <!-- ================= SENSITIVITAS ================= -->
 <section id="sensitivitas">
   <h2>Pengaruh setiap parameter</h2>
-  <p class="muted">Satu parameter diubah, yang lain tetap pada nilai dasar. Dijalankan pada fold 1 untuk D1, D2, dan D4. D3 tidak dianalisis karena satu run hybrid saja memakan hampir satu jam.</p>
+  <p class="muted">Satu parameter diubah, yang lain tetap pada nilai dasar. Dijalankan pada fold 1 untuk D1, D2, dan D4.</p>
   <div class="panel">
     <div class="card ctrl">
       <label>Dataset</label><div class="pills" id="se-ds"></div>
@@ -330,7 +330,7 @@
 
 <!-- ================= DATASET ================= -->
 <section id="dataset">
-  <div class="sim-head"><span class="eyebrow">DATASET</span><h2>Empat dataset churn</h2><p class="lead">Dataset publik yang juga dipakai paper GRAS. Semua angka di halaman ini dihitung dari data penuh.</p></div>
+  <div class="sim-head"><span class="eyebrow">DATASET</span><h2>Empat dataset churn</h2><p class="lead">Dataset publik yang juga dipakai paper GRAS.</p></div>
   <div class="ds-pick" id="ds-pick"></div>
   <div class="grid ds-grid">
     <div class="card"><h3 id="ds-title"></h3><div class="ds-kpi" id="ds-kpi"></div><div id="ds-vars"></div><p class="muted" id="ds-src"></p></div>
@@ -342,7 +342,7 @@
 
 <!-- ================= METODOLOGI ================= -->
 <section id="metode">
-  <div class="sim-head"><span class="eyebrow">METODOLOGI</span><h2>Cara eksperimen dijalankan</h2><p class="lead">Ringkasan rancangan eksperimen. Rincian lengkapnya ada di laporan, Bab III.</p></div>
+  <div class="sim-head"><span class="eyebrow">METODOLOGI</span><h2>Cara eksperimen dijalankan</h2><p class="lead">Ringkasan rancangan eksperimen.</p></div>
   <div class="grid g2 met2">
     <div class="card prose">
       <h3>Validasi dan fitness</h3>
@@ -367,7 +367,7 @@
     </div>
     <div class="card prose">
       <h3>Hybrid SA-GA</h3>
-      <p>Mengikuti kerangka SAGA (Marjit dkk., 2023). Sebanyak 120 kromosom acak dikelompokkan KMeans menjadi 30 klaster, dan yang terbaik dari tiap klaster diambil. Ke-30 individu ini dipoles SA selama 20 iterasi, lalu GA berjalan 50 generasi dengan roulette, uniform crossover, serta pc dan pm adaptif.</p>
+      <p>Mengikuti kerangka SAGA (Marjit dkk., 2023). Sebanyak 120 kromosom acak dikelompokkan KMeans menjadi 30 klaster, dan yang terbaik dari tiap klaster diambil. Ke-30 individu ini diperbaiki dengan SA selama 20 iterasi, lalu GA berjalan 50 generasi dengan roulette, uniform crossover, serta pc dan pm adaptif.</p>
       <div class="eq">$$P(\text{terima}) = \exp\!\left(-\frac{k}{T}\cdot\frac{\Delta}{f_{\text{sekarang}}}\right)$$</div>
     </div>
   </div>
