@@ -53,7 +53,6 @@ body.home main>section#beranda{padding-top:0}
 /* beranda */
 .hero{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--pri-d) 0%,var(--pri) 70%,#4f8fbd 100%);color:#fff;margin:0 -24px;padding:84px 48px 0}
 @media(min-width:1328px){.hero{margin:0 calc(616px - 50vw);padding-left:calc(50vw - 616px);padding-right:calc(50vw - 616px)}}
-#hero-bits{position:absolute;inset:0;width:100%;height:100%;-webkit-mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.35) 40%,#000 100%);mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.35) 40%,#000 100%)}
 .hero-in{position:relative;max-width:760px}
 .kicker{display:inline-block;font-size:.75rem;letter-spacing:.2em;text-transform:uppercase;color:#e9d6a8;border-bottom:1px solid rgba(233,214,168,.5);padding-bottom:4px}
 .hero h1{color:#fff;font-size:2.7rem;margin:16px 0 16px;line-height:1.15}
@@ -356,14 +355,8 @@ footer{background:linear-gradient(135deg,var(--pri-d),var(--pri) 70%,#4f8fbd)}
 .ds-grid{grid-template-columns:repeat(auto-fit,minmax(min(520px,100%),1fr))}
 .met2{grid-template-columns:repeat(2,minmax(0,1fr))}@media(max-width:800px){.met2{grid-template-columns:1fr}}
 
-/* animasi optimum lokal vs global di hero */
-.hero-top{position:relative;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:40px;align-items:center}
-.hero-top .hero-in{max-width:none}
-.hero-viz{margin:0;padding:14px 16px 12px;border:1px solid rgba(255,255,255,.18);border-radius:16px;background:rgba(10,30,50,.18)}
-.hero-viz svg{display:block;width:100%;height:auto}
-.hero-viz figcaption{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:.76rem;opacity:.85;margin-top:6px}
-.hero-viz figcaption span{display:inline-flex;align-items:center;gap:6px}
-.dot{width:10px;height:10px;border-radius:50%;display:inline-block}.dot.g{background:#c3ccd6}.dot.s{background:#e9c46a}
-.tbar b{display:inline-block;width:70px;height:6px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden}
-.tbar b i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#e9c46a,#e07a5f)}
-@media(max-width:900px){.hero-top{grid-template-columns:1fr;gap:24px}}
+/* animasi optimum lokal vs global sebagai latar hero */
+.hero-bg{position:absolute;right:0;top:24px;width:min(62%,900px);height:calc(100% - 170px);-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 30%);mask-image:linear-gradient(90deg,transparent 0%,#000 30%);pointer-events:none}
+.hero-in{z-index:1}
+@media(max-width:900px){.hero-bg{width:100%;opacity:.45}}
+.hero-in>p{max-width:540px}

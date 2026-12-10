@@ -49,44 +49,20 @@ const IO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting
 document.querySelectorAll('.reveal').forEach(el => IO.observe(el));
 document.querySelectorAll('[data-count]').forEach(el => { const n = +el.dataset.count; let k = 0; const t = setInterval(() => { el.textContent = ++k; if (k >= n) clearInterval(t); }, 220); });
 
-// latar beranda: deretan kromosom 0/1 yang terus berubah (seleksi + mutasi), digambar di canvas
-(() => {
-  const cv = document.getElementById('hero-bits'); if (!cv) return;
-  const ctx = cv.getContext('2d'), S = 18, G = 4; let cols = 0, rows = 0, grid = [], hl = [];
-  const size = () => { cv.width = cv.clientWidth; cv.height = cv.clientHeight; cols = Math.ceil(cv.width / (S + G)); rows = Math.ceil(cv.height / (S + G)); grid = Array.from({ length: rows * cols }, () => ({ b: Math.random() < .5, a: Math.random() })); };
-  size(); window.addEventListener('resize', size);
-  const draw = () => {
-    if (!document.body.classList.contains('home')) return requestAnimationFrame(draw);
-    ctx.clearRect(0, 0, cv.width, cv.height);
-    for (let k = 0; k < 6; k++) { const c = grid[Math.floor(Math.random() * grid.length)]; c.b = !c.b; c.a = 1; }
-    if (Math.random() < .03) hl = [Math.floor(Math.random() * rows), 60];
-    grid.forEach((c, i) => {
-      const r = Math.floor(i / cols), x = (i % cols) * (S + G), y = r * (S + G);
-      c.a = Math.max(.12, c.a * .985);
-      const lit = hl[1] > 0 && r === hl[0];
-      ctx.fillStyle = c.b ? `rgba(${lit ? '201,162,39' : '255,255,255'},${(lit ? .55 : .16) * c.a + .04})` : `rgba(255,255,255,${.03 + .04 * c.a})`;
-      ctx.fillRect(x, y, S, S);
-    });
-    if (hl[1] > 0) hl[1]--;
-    requestAnimationFrame(draw);
-  };
-  requestAnimationFrame(draw);
-})();
-
 // beranda: ilustrasi optimum lokal vs global (lanskap fitness buatan, bukan data)
 (() => {
   const svg = document.getElementById('opt-viz'); if (!svg) return;
   const g = (x, m, s) => Math.exp(-((x - m) ** 2) / (2 * s * s));
   const F = x => 0.55 - 0.28 * g(x, 0.25, 0.07) - 0.5 * g(x, 0.72, 0.08) + 0.1 * (x - 0.5) ** 2;   // diminimumkan
-  const X = x => 20 + x * 420, Y = x => 236 - (F(x) / 0.6) * 196;
+  const X = x => 40 + x * 580, Y = x => 300 - (F(x) / 0.6) * 230;
   const pts = Array.from({ length: 121 }, (_, i) => i / 120);
   const line = pts.map((x, i) => `${i ? 'L' : 'M'}${X(x).toFixed(1)},${Y(x).toFixed(1)}`).join('');
   svg.innerHTML = `<defs><linearGradient id="ofill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8bbfdd" stop-opacity=".35"/><stop offset="1" stop-color="#8bbfdd" stop-opacity="0"/></linearGradient></defs>
-    <path d="${line}L440,262L20,262Z" fill="url(#ofill)"/><path d="${line}" fill="none" stroke="#b0cde3" stroke-width="2.5"/>
+    <path d="${line}L620,330L40,330Z" fill="url(#ofill)"/><path d="${line}" fill="none" stroke="#b0cde3" stroke-width="2.5" stroke-opacity=".9"/>
     <g font-size="12" fill="#fff" font-family="Plus Jakarta Sans,sans-serif">
-      <line x1="${X(.25)}" y1="${Y(.25) + 8}" x2="${X(.25)}" y2="252" stroke="#fff" stroke-opacity=".35" stroke-dasharray="3 3"/><text x="${X(.25)}" y="266" text-anchor="middle" opacity=".85">optimum lokal</text>
-      <line x1="${X(.72)}" y1="${Y(.72) + 8}" x2="${X(.72)}" y2="252" stroke="#e9c46a" stroke-opacity=".7" stroke-dasharray="3 3"/><text x="${X(.72)}" y="266" text-anchor="middle" fill="#e9c46a" font-weight="700">optimum global</text>
-      <text x="22" y="18" opacity=".7">fitness (makin rendah makin baik)</text>
+      <line x1="${X(.25)}" y1="${Y(.25) + 8}" x2="${X(.25)}" y2="312" stroke="#fff" stroke-opacity=".3" stroke-dasharray="3 3"/><text x="${X(.25)}" y="326" text-anchor="middle" opacity=".85">optimum lokal</text>
+      <line x1="${X(.72)}" y1="${Y(.72) + 8}" x2="${X(.72)}" y2="312" stroke="#e9c46a" stroke-opacity=".7" stroke-dasharray="3 3"/><text x="${X(.72)}" y="326" text-anchor="middle" fill="#e9c46a" font-weight="700">optimum global</text>
+      <g transform="translate(330,18)" opacity=".85"><circle cx="5" cy="-4" r="5" fill="#c3ccd6"/><text x="15" y="0">Pencarian serakah</text><circle cx="140" cy="-4" r="5" fill="#e9c46a"/><text x="150" y="0">Simulated Annealing</text><text x="150" y="20" opacity=".8">Suhu</text><rect x="185" y="12" width="80" height="6" rx="3" fill="#fff" fill-opacity=".2"/><rect id="opt-temp" x="185" y="12" width="80" height="6" rx="3" fill="#e9c46a"/></g>
       <text id="opt-msg" x="${X(.47)}" y="${Y(.47) - 26}" text-anchor="middle" fill="#e9c46a" opacity="0">solusi lebih buruk diterima</text>
     </g><path id="opt-trail" fill="none" stroke="#e9c46a" stroke-width="1.5" stroke-opacity=".5"/>
     <circle id="opt-g" r="8" fill="#c3ccd6" stroke="#1d3d5e" stroke-width="1.5"/><circle id="opt-s" r="8" fill="#e9c46a" stroke="#1d3d5e" stroke-width="1.5"/>`;
@@ -101,7 +77,7 @@ document.querySelectorAll('[data-count]').forEach(el => { const n = +el.dataset.
     put('opt-g', at(GR, t)); const xs = at(SA, t); put('opt-s', xs);
     const hist = []; for (let k = 0; k <= 40; k++) { const x = at(SA, t * k / 40); hist.push(`${k ? 'L' : 'M'}${X(x).toFixed(1)},${(Y(x) - 8).toFixed(1)}`); } trail.setAttribute('d', hist.join(''));
     msg.setAttribute('opacity', t > .36 && t < .54 ? 1 : 0);
-    temp.style.width = `${Math.max(4, 100 * Math.pow(0.04, t))}%`;
+    temp.setAttribute('width', Math.max(3, 80 * Math.pow(0.04, t)).toFixed(1));
   };
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return frame(1);
   let t0 = null;
