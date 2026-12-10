@@ -22,51 +22,51 @@ const CHOICE = {
 };
 const SPEC = {
   rf: [
-    { id: 'n_estimators', label: 'n_estimators', min: 10, max: 300, step: 10, help: 'Banyaknya pohon. Lebih banyak pohon membuat prediksi lebih stabil, tetapi pelatihan lebih lama.' },
-    { id: 'max_depth', label: 'max_depth', min: 0, max: 30, step: 1, help: 'Kedalaman maksimum pohon. 0 berarti tanpa batas (None).' },
-    { id: 'min_samples_split', label: 'min_samples_split', min: 2, max: 50, step: 1, help: 'Banyak sampel minimum agar sebuah simpul boleh dipecah.' },
-    { id: 'min_samples_leaf', label: 'min_samples_leaf', min: 1, max: 30, step: 1, help: 'Banyak sampel minimum di setiap daun.' },
-    { id: 'max_features', label: 'max_features', choice: 'mf', help: 'Banyak kolom yang diundi di setiap pemecahan simpul.' },
-    { id: 'criterion', label: 'criterion', choice: 'crit', help: 'Ukuran impuritas untuk memilih pemecahan.' },
-    { id: 'class_weight', label: 'class_weight', choice: 'rfcw', help: 'Balanced memberi bobot lebih besar pada kelas churn yang lebih sedikit.' },
+    { id: 'n_estimators', label: 'n_estimators', min: 10, max: 300, step: 10, help: 'Lebih banyak pohon, lebih stabil tapi lama.' },
+    { id: 'max_depth', label: 'max_depth', min: 0, max: 30, step: 1, help: 'Kedalaman maksimum. 0 = tanpa batas.' },
+    { id: 'min_samples_split', label: 'min_samples_split', min: 2, max: 50, step: 1, help: 'Sampel minimum agar simpul dipecah.' },
+    { id: 'min_samples_leaf', label: 'min_samples_leaf', min: 1, max: 30, step: 1, help: 'Sampel minimum di tiap daun.' },
+    { id: 'max_features', label: 'max_features', choice: 'mf', help: 'Variabel yang diundi di tiap pemecahan.' },
+    { id: 'criterion', label: 'criterion', choice: 'crit', help: 'Ukuran untuk memilih pemecahan.' },
+    { id: 'class_weight', label: 'class_weight', choice: 'rfcw', help: 'Balanced menambah bobot kelas churn.' },
   ],
   data: [
-    { id: 'rows', label: 'Jumlah baris dipakai', min: 300, max: 1500, step: 100, help: 'Sampel acak stratified. Lebih banyak baris = fitness lebih stabil tapi lebih lambat.' },
-    { id: 'alpha', label: 'alpha (bobot error)', min: .5, max: 1, step: .01, help: 'F(S) = alpha·E(S) + (1-alpha)·|S|/p. Makin kecil alpha, makin kuat dorongan memakai sedikit variabel.' },
-    { id: 'err', label: 'Ukuran error E(S)', choice: 'err', help: '1 - accuracy mengikuti GRAS. Balanced accuracy atau F1 lebih peka pada kelas churn yang sedikit.' },
-    { id: 'trees', label: 'Jumlah pohon RF fitness', min: 10, max: 150, step: 10, help: 'RF proxy eksperimen memakai 50 pohon (max_features sqrt, min_samples_leaf 1). Lebih sedikit pohon = lebih cepat tapi fitness lebih berisik.' },
-    { id: 'k', label: 'Inner fold', min: 2, max: 5, step: 1, help: 'Banyaknya fold cross-validation untuk menghitung E(S).' },
-    { id: 'cw', label: 'Class weight', choice: 'cw', help: 'Balanced memberi bobot lebih besar pada pelanggan churn, sama seperti RF proxy eksperimen.' },
-    { id: 'seed', label: 'Seed acak', min: 1, max: 999, step: 1, help: 'Seed sama + parameter sama = hasil sama.' },
+    { id: 'rows', label: 'Jumlah baris dipakai', min: 300, max: 1500, step: 100, help: 'Lebih banyak, lebih stabil tapi lambat.' },
+    { id: 'alpha', label: 'alpha (bobot error)', min: .5, max: 1, step: .01, help: 'Makin kecil, makin sedikit variabel yang dipilih.' },
+    { id: 'err', label: 'Ukuran error E(S)', choice: 'err', help: 'Kesalahan yang ingin diperkecil.' },
+    { id: 'trees', label: 'Jumlah pohon RF fitness', min: 10, max: 150, step: 10, help: 'Pohon RF untuk menghitung fitness.' },
+    { id: 'k', label: 'Inner fold', min: 2, max: 5, step: 1, help: 'Fold CV untuk menghitung error.' },
+    { id: 'cw', label: 'Class weight', choice: 'cw', help: 'Balanced menambah bobot kelas churn.' },
+    { id: 'seed', label: 'Seed acak', min: 1, max: 999, step: 1, help: 'Seed sama, hasil sama.' },
   ],
   ga: [
-    { id: 'pop', label: 'Ukuran populasi', min: 4, max: 100, step: 2, help: 'Banyaknya kromosom di setiap generasi.' },
+    { id: 'pop', label: 'Ukuran populasi', min: 4, max: 100, step: 2, help: 'Kromosom per generasi.' },
     { id: 'gen', label: 'Jumlah generasi', min: 1, max: 100, step: 1, help: 'Berapa kali populasi diperbarui.' },
     { id: 'sel', label: 'Seleksi induk', choice: 'sel' },
-    { id: 'K', label: 'Ukuran turnamen K', min: 2, max: 10, step: 1, show: s => s.sel === 'tournament', help: 'Makin besar K, tekanan seleksi makin kuat.' },
+    { id: 'K', label: 'Ukuran turnamen K', min: 2, max: 10, step: 1, show: s => s.sel === 'tournament', help: 'Makin besar, seleksi makin ketat.' },
     { id: 'cx', label: 'Crossover', choice: 'cx' },
-    { id: 'pc', label: 'Peluang crossover pc', min: 0, max: 1, step: .05, help: 'Peluang sepasang induk benar-benar disilangkan.' },
-    { id: 'pm', label: 'Peluang mutasi pm (per bit)', min: 0, max: .5, step: .01, help: 'Peluang setiap bit dibalik.' },
-    { id: 'elit', label: 'Elitisme', min: 0, max: 5, step: 1, help: 'Banyaknya individu terbaik yang disalin utuh ke generasi berikutnya.' },
-    { id: 'init', label: 'Peluang bit 1 di populasi awal', min: .1, max: .9, step: .05, help: '0,5 berarti rata-rata separuh variabel terpilih di awal.' },
+    { id: 'pc', label: 'Peluang crossover pc', min: 0, max: 1, step: .05, help: 'Peluang induk disilangkan.' },
+    { id: 'pm', label: 'Peluang mutasi pm (per bit)', min: 0, max: .5, step: .01, help: 'Peluang tiap bit dibalik.' },
+    { id: 'elit', label: 'Elitisme', min: 0, max: 5, step: 1, help: 'Individu terbaik yang disalin utuh.' },
+    { id: 'init', label: 'Peluang bit 1 di populasi awal', min: .1, max: .9, step: .05, help: 'Proporsi variabel terpilih di awal.' },
   ],
   sa: [
-    { id: 'iter', label: 'Jumlah iterasi', min: 5, max: 300, step: 5, help: 'Banyaknya langkah tetangga yang dicoba.' },
+    { id: 'iter', label: 'Jumlah iterasi', min: 5, max: 300, step: 5, help: 'Banyak langkah yang dicoba.' },
     { id: 'sched', label: 'Cooling schedule', choice: 'sched' },
-    { id: 'rate', label: 'Cooling rate r', min: .5, max: .99, step: .01, show: s => s.sched === 'geometric', help: 'Geometric: T_k = T0·r^k. Makin kecil r, makin cepat dingin.' },
+    { id: 'rate', label: 'Cooling rate r', min: .5, max: .99, step: .01, show: s => s.sched === 'geometric', help: 'Makin kecil, makin cepat dingin.' },
     { id: 't0mode', label: 'Temperatur awal T0', choice: 't0mode' },
-    { id: 'T0', label: 'T0 manual', min: .001, max: 2, step: .001, show: s => s.t0mode === 'manual', help: 'Temperatur awal yang Anda tentukan sendiri.' },
-    { id: 'p0', label: 'Target peluang awal p0', min: .1, max: .9, step: .05, show: s => s.t0mode === 'calibrated', help: 'T0 = -rata-rata(Δ+)/ln(p0): langkah memburuk awalnya diterima dengan peluang sekitar p0.' },
+    { id: 'T0', label: 'T0 manual', min: .001, max: 2, step: .001, show: s => s.t0mode === 'manual', help: 'Suhu awal pilihan sendiri.' },
+    { id: 'p0', label: 'Target peluang awal p0', min: .1, max: .9, step: .05, show: s => s.t0mode === 'calibrated', help: 'Peluang awal menerima langkah yang lebih buruk.' },
     { id: 'probes', label: 'Tetangga untuk kalibrasi', min: 3, max: 30, step: 1, show: s => s.t0mode === 'calibrated' },
-    { id: 'Tmin', label: 'Temperatur minimum Tmin', min: .0001, max: .05, step: .0001, help: 'Batas bawah temperatur.' },
-    { id: 'acc', label: 'Aturan penerimaan', choice: 'acc', help: 'Boltzmann: P = exp(-Δ/T). SAGA: P = exp(-(k/T)·(Δ/f)).' },
-    { id: 'nflip', label: 'Bit dibalik per langkah', min: 1, max: 5, step: 1, help: 'Ukuran lompatan ke tetangga. Eksperimen memakai 1.' },
+    { id: 'Tmin', label: 'Temperatur minimum Tmin', min: .0001, max: .05, step: .0001, help: 'Batas bawah suhu.' },
+    { id: 'acc', label: 'Aturan penerimaan', choice: 'acc', help: 'Aturan menerima solusi lebih buruk.' },
+    { id: 'nflip', label: 'Bit dibalik per langkah', min: 1, max: 5, step: 1, help: 'Besar lompatan ke tetangga.' },
     { id: 'init', label: 'Peluang bit 1 di solusi awal', min: .1, max: .9, step: .05 },
   ],
   hy: [
-    { id: 'K0', label: 'K0 (pool = K0 × populasi)', min: 1, max: 8, step: 1, help: 'Pool acak awal yang dikelompokkan KMeans.' },
+    { id: 'K0', label: 'K0 (pool = K0 × populasi)', min: 1, max: 8, step: 1, help: 'Ukuran pool awal untuk KMeans.' },
     { id: 'pop', label: 'Ukuran populasi', min: 4, max: 60, step: 2 },
-    { id: 'nsa', label: 'Individu yang diperbaiki SA', min: 0, max: 60, step: 1, help: '0 berarti GA langsung dari populasi hasil klaster.' },
+    { id: 'nsa', label: 'Individu yang diperbaiki SA', min: 0, max: 60, step: 1, help: '0 = tanpa tahap SA.' },
     { id: 'saIter', label: 'Iterasi SA per individu', min: 1, max: 60, step: 1 },
     { id: 'saRate', label: 'Cooling rate SA', min: .5, max: .99, step: .01 },
     { id: 'gen', label: 'Generasi GA', min: 1, max: 100, step: 1 },
@@ -253,7 +253,20 @@ function kpis(el, res) {
     ['Precision uji', fx(s.prec, 3)], ['Recall uji', fx(s.rec, 3)], ['AUC uji', fx(s.auc, 3)], ['Evaluasi fitness baru', res.evals.toLocaleString('id-ID')],
     ['Waktu seleksi', fx(res.selTime, 1) + ' s'], ['Waktu RF akhir', fx(s.trainSec, 1) + ' s']]
     .map(([a, b]) => `<div class="kpi"><span>${a}</span><b>${b}</b></div>`).join('') +
-    `<p class="kpi-note">Berhenti setelah ${res.stop}. Model akhir: Random Forest dengan ${rfText(res.rf)}. Dilatih pada data latih, diuji sekali pada data uji (TP ${s.tp}, FP ${s.fp}, FN ${s.fn}, TN ${s.tn}).</p>`;
+    `<p class="kpi-note">Berhenti setelah ${res.stop}. Model akhir: Random Forest dengan ${rfText(res.rf)}. Dilatih pada data latih, diuji sekali pada data uji (TP ${s.tp}, FP ${s.fp}, FN ${s.fn}, TN ${s.tn}).</p>` + vsTable(res);
+}
+
+// subset terbaik vs semua variabel, RF dan split yang sama
+function vsTable(res) {
+  const a = res.test, b = res.base; if (!b) return '';
+  const M = [['F1', 'f1'], ['Recall', 'rec'], ['Precision', 'prec'], ['Accuracy', 'acc'], ['AUC', 'auc']];
+  const d = k => { const x = a[k] - b[k]; return `<span class="${x > 0.0005 ? 'up' : x < -0.0005 ? 'dn' : ''}">${x > 0 ? '+' : ''}${fx(x, 3)}</span>`; };
+  const n = res.best.reduce((s, x) => s + x, 0);
+  return `<div class="vs"><table><tr><th>Model akhir</th><th>Variabel</th>${M.map(m => `<th>${m[0]}</th>`).join('')}</tr>
+    <tr class="sel"><td>Subset terbaik</td><td>${n}</td>${M.map(m => `<td>${fx(a[m[1]], 3)}</td>`).join('')}</tr>
+    <tr><td>Semua variabel</td><td>${res.best.length}</td>${M.map(m => `<td>${fx(b[m[1]], 3)}</td>`).join('')}</tr>
+    <tr><td>Selisih</td><td>${n - res.best.length}</td>${M.map(m => `<td>${d(m[1])}</td>`).join('')}</tr></table>
+    <p class="vs-cap">Kedua model memakai pengaturan Random Forest dan data uji yang sama, jadi selisihnya murni karena seleksi variabel.</p></div>`;
 }
 
 // ================= stepper umum =================
@@ -441,7 +454,9 @@ async function run(algo) {
     const tSel = (performance.now() - t0) / 1000, rf = { ...SIM.rf };
     const stop = algo === 'ga' ? `${P.gen} generasi (jumlah generasi tetap)` : algo === 'sa' ? `${P.iter} iterasi (jumlah iterasi tetap)` : `${P.saIter} iterasi SA per individu dan ${P.gen} generasi GA`;
     const test = await dispatch({ type: 'test', mask: tr.best, rf: rfOpt() });
-    const res = { best: tr.best, fb: tr.fb, test, rf, stop, evals: fit.evals - ev0, selTime: tSel, time: (performance.now() - t0) / 1000 };
+    // pembanding: RF yang sama dengan semua variabel, split latih/uji yang sama
+    const base = await dispatch({ type: 'test', mask: tr.best.map(() => 1), rf: rfOpt() });
+    const res = { best: tr.best, fb: tr.fb, test, base, rf, stop, evals: fit.evals - ev0, selTime: tSel, time: (performance.now() - t0) / 1000 };
     const curve = algo === 'sa' ? [tr.calib.f0, ...tr.steps.map(s => s.fb)] : (algo === 'hy' ? tr.ga : tr).gens.map(g => g[0].f);
     const op = optimal(algo), diff = SPEC[algo].filter(s => P[s.id] != op[s.id] && (!s.show || s.show(P))).map(s => `${s.label.split(' (')[0]} = ${optLabel(algo, s.id, P[s.id])}`);
     const dd = optimal('data'), ddiff = SPEC.data.filter(s => SIM.data[s.id] != dd[s.id]).map(s => `${s.label.split(' (')[0]} = ${optLabel('data', s.id, SIM.data[s.id])}`);
@@ -462,21 +477,21 @@ function show(algo, tr, P, res) {
     const G = algo === 'hy' ? tr.ga : tr;
     const mk = g => G.gens.map((_, i) => i === g ? 7 : 0);
     const c = chart(C('conv'), { type: 'line', data: { labels: G.gens.map((_, i) => i), datasets: [
-      { label: 'Terbaik', data: G.gens.map(x => x[0].f), borderColor: '#2f6f6a', backgroundColor: '#c48a2c', pointBackgroundColor: '#c48a2c', pointRadius: mk(1), pointHoverRadius: 6 },
-      { label: 'Rata-rata', data: G.gens.map(x => x.reduce((s, y) => s + y.f, 0) / x.length), borderColor: '#c48a2c', pointRadius: 0 },
-      { label: 'Terburuk', data: G.gens.map(x => x.at(-1).f), borderColor: '#c9c3b8', pointRadius: 0 }] },
+      { label: 'Terbaik', data: G.gens.map(x => x[0].f), borderColor: '#3b7cab', backgroundColor: '#b8914f', pointBackgroundColor: '#b8914f', pointRadius: mk(1), pointHoverRadius: 6 },
+      { label: 'Rata-rata', data: G.gens.map(x => x.reduce((s, y) => s + y.f, 0) / x.length), borderColor: '#b8914f', pointRadius: 0 },
+      { label: 'Terburuk', data: G.gens.map(x => x.at(-1).f), borderColor: '#c3ccd6', pointRadius: 0 }] },
       options: { maintainAspectRatio: false, animation: { duration: 400 }, interaction: { mode: 'index', intersect: false }, scales: { x: { title: { display: true, text: 'Generasi' } }, y: { title: { display: true, text: 'Fitness' } } } } });
     const move = g => { c.data.datasets[0].pointRadius = mk(g); c.update('none'); };
     VIEW[algo] = algo === 'ga' ? gaViewer($('#ga-flow'), tr, P, g => move(g)) : hyViewer($('#hy-flow'), tr, P, (s, g) => g != null && move(g));
   } else {
     const k = tr.steps.map(s => s.k), mk = g => [0, ...k].map(i => i === g ? 7 : 0);
     const c = chart(C('conv'), { type: 'line', data: { labels: [0, ...k], datasets: [
-      { label: 'Best', data: [tr.calib.f0, ...tr.steps.map(s => s.fb)], borderColor: '#2f6f6a', backgroundColor: '#c48a2c', pointBackgroundColor: '#c48a2c', pointRadius: mk(1), stepped: true },
-      { label: 'Solusi saat ini', data: [tr.calib.f0, ...tr.steps.map(s => s.acc ? s.fn : s.fcur)], borderColor: '#c48a2c', pointRadius: 2, borderWidth: 1.5 }] },
+      { label: 'Best', data: [tr.calib.f0, ...tr.steps.map(s => s.fb)], borderColor: '#3b7cab', backgroundColor: '#b8914f', pointBackgroundColor: '#b8914f', pointRadius: mk(1), stepped: true },
+      { label: 'Solusi saat ini', data: [tr.calib.f0, ...tr.steps.map(s => s.acc ? s.fn : s.fcur)], borderColor: '#b8914f', pointRadius: 2, borderWidth: 1.5 }] },
       options: { maintainAspectRatio: false, animation: { duration: 400 }, interaction: { mode: 'index', intersect: false }, scales: { x: { title: { display: true, text: 'Iterasi' } }, y: { title: { display: true, text: 'Fitness' } } } } });
     chart(C('temp'), { type: 'line', data: { labels: k, datasets: [
-      { label: 'Temperatur', data: tr.steps.map(s => s.T), borderColor: '#7d9bb8', pointRadius: 0, yAxisID: 'y' },
-      { label: 'Peluang terima', data: tr.steps.map(s => s.prob), borderColor: '#2f6f6a', backgroundColor: '#2f6f6a', pointRadius: 2, showLine: false, yAxisID: 'y2' }] },
+      { label: 'Temperatur', data: tr.steps.map(s => s.T), borderColor: '#8bbfdd', pointRadius: 0, yAxisID: 'y' },
+      { label: 'Peluang terima', data: tr.steps.map(s => s.prob), borderColor: '#3b7cab', backgroundColor: '#3b7cab', pointRadius: 2, showLine: false, yAxisID: 'y2' }] },
       options: { maintainAspectRatio: false, scales: { x: { title: { display: true, text: 'Iterasi' } }, y: { title: { display: true, text: 'T' } }, y2: { position: 'right', min: 0, max: 1.05, grid: { display: false }, title: { display: true, text: 'P(terima)' } } } } });
     const pos = tr.calib.probes.filter(x => x.d > 0);
     $('#sa-t0').innerHTML = P.t0mode === 'calibrated'
@@ -488,7 +503,7 @@ function show(algo, tr, P, res) {
   renderHist(algo);
 }
 function renderHist(algo) {
-  const H = SIM.hist[algo], pal = ['#2f6f6a', '#c48a2c', '#3f7fbf', '#7d9bb8', '#7b5cd6', '#2a9dc4', '#8a6d3b', '#e05fa5'];
+  const H = SIM.hist[algo], pal = ['#3b7cab', '#b8914f', '#1d3d5e', '#8bbfdd', '#6d7d8e', '#5c93bd', '#8a6d3b', '#b0cde3'];
   const last = H.slice(-8);
   chart(`ch-${algo}-hist`, { type: 'line', data: { labels: [...Array(Math.max(...last.map(h => h.curve.length))).keys()],
     datasets: last.map((h, i) => ({ label: `Run ${h.n}`, data: h.curve, borderColor: pal[i % 8], pointRadius: 0, borderWidth: i === last.length - 1 ? 3 : 1.5 })) },

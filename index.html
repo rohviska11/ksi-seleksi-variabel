@@ -3,23 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Seleksi Variabel Churn: RF, SA, GA, Hybrid SA-GA</title>
+<title>Aplikasi SA dan GA: Seleksi Variabel Churn</title>
+<meta name="description" content="Perbandingan Random Forest, EFI, SA, GA, dan hybrid SA-GA untuk seleksi variabel churn, dengan simulator SA dan GA di browser.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;1,400;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=21">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false})"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
 <div id="splash"><div class="sp-in"><div class="sp-bits"><i style="animation-delay:0ms"></i><i style="animation-delay:70ms"></i><i style="animation-delay:140ms"></i><i style="animation-delay:210ms"></i><i style="animation-delay:280ms"></i><i style="animation-delay:350ms"></i><i style="animation-delay:420ms"></i><i style="animation-delay:490ms"></i><i style="animation-delay:560ms"></i><i style="animation-delay:630ms"></i><i style="animation-delay:700ms"></i><i style="animation-delay:770ms"></i></div>
-  <b>Seleksi Variabel Churn</b><span>Memuat data eksperimen…</span></div></div>
+  <b>Aplikasi SA dan GA</b><span>Memuat data eksperimen…</span></div></div>
 
 <header class="nav"><div class="wrap nav-in">
-  <a class="brand" href="#beranda"><span class="mark"><i></i><i></i><i></i><i></i></span><span><b>Seleksi Variabel Churn</b><small>Komputasi Statistik Intensif · Gasal 2026</small></span></a>
+  <a class="brand" href="#beranda"><svg class="logo" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#1d3d5e"/><polyline points="6,10 10,16 13,12 17,21 20,17 24,25 28,23" fill="none" stroke="#8bbfdd" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="25" r="3" fill="#d8b778"/></svg><span><b>Aplikasi SA dan GA</b><small>Komputasi Statistik Intensif · Gasal 2026</small></span></a>
   <nav class="menu">
     <a href="#beranda" data-tab="beranda">Beranda</a>
+    <a href="#dataset" data-tab="dataset">Dataset</a>
     <div class="dd"><button type="button">Simulator <span class="car">▾</span></button>
       <div class="dd-menu">
         <a href="#sim-ga" data-tab="sim-ga"><b>Genetic Algorithm</b><small>Seleksi, crossover, mutasi per generasi</small></a>
@@ -48,7 +50,7 @@
       <div class="row2"><div><label for="csv-target">Kolom target</label><select id="csv-target"></select></div><div><label for="csv-pos">Kelas positif</label><select id="csv-pos"></select></div></div>
       <details><summary>Variabel kandidat</summary><div class="check-list" id="csv-vars"></div></details>
     </div>
-    <p class="note small">Fitness dihitung dengan <b>Random Forest</b> seperti RF proxy eksperimen (50 pohon, max_features sqrt, class weight balanced) melalui inner cross-validation. Supaya cepat, RF berjalan paralel di beberapa Web Worker dan memakai sampel data, sehingga angkanya tidak persis sama dengan hasil eksperimen penuh.</p>
+    <p class="sim-note">Simulator memakai sampel data, jadi angkanya bisa sedikit berbeda dari hasil eksperimen.</p>
   </div>
   <div id="data-params" class="params grid-params"></div>
 </div>
@@ -62,11 +64,14 @@
 <section id="beranda">
   <div class="hero">
     <canvas id="hero-bits" aria-hidden="true"></canvas>
+    <div class="hero-top">
     <div class="hero-in">
       <span class="kicker anim" style="--d:.1s">Final Project · Komputasi Statistik Intensif</span>
       <h1 class="anim" style="--d:.25s">Variabel mana yang perlu dipakai untuk memprediksi <em>churn</em>?</h1>
-      <p class="anim" style="--d:.45s">Kami membandingkan Random Forest tanpa seleksi dengan empat cara memilih variabel: EFI, SA, GA, dan hybrid SA-GA. Di sini Anda bisa mencoba SA dan GA sendiri dan melihat prosesnya per langkah.</p>
+      <p class="anim" style="--d:.45s">Perbandingan Random Forest tanpa seleksi variabel dengan EFI, SA, GA, dan hybrid SA-GA pada empat dataset churn. Coba SA dan GA langsung di browser dan ikuti prosesnya langkah demi langkah.</p>
       <div class="hero-cta anim" style="--d:.65s"><a class="btn big-cta" href="#sim-ga">Mulai simulasi</a><a class="btn ghost big-cta light" href="#ringkasan">Lihat hasil eksperimen</a></div>
+    </div>
+    <div class="hero-chrom anim" style="--d:.6s" id="hero-chrom" aria-label="Contoh kromosom dari eksperimen"></div>
     </div>
     <div class="hero-stats anim" style="--d:.85s">
       <div><b data-count="4">0</b><span>dataset churn telekomunikasi</span></div>
@@ -80,12 +85,12 @@
     <span class="sec-no">01</span>
     <div>
       <h2>Kenapa perlu seleksi variabel?</h2>
-      <p class="lead">Churn berarti pelanggan berhenti berlangganan. Perusahaan telekomunikasi ingin mengenali pelanggan yang berisiko pergi sejak awal (Hendro dkk., 2026), tetapi data pelanggannya berisi puluhan variabel yang tidak semuanya berguna.</p>
+      <p class="lead">Data pelanggan berisi puluhan variabel, dan tidak semuanya membantu memprediksi churn.</p>
       <div class="why">
-        <div class="why-c reveal"><span class="ico">≡</span><h4>Ada variabel kembar</h4><p>Di D1, <i>total day charge</i> dihitung langsung dari <i>total day minutes</i> (korelasi 0,99999995). Satu saja sudah cukup.</p></div>
-        <div class="why-c reveal"><span class="ico">2ⁿ</span><h4>Kombinasinya terlalu banyak</h4><p>19 variabel sudah menghasilkan 524.288 subset, dan 56 variabel sekitar 7,2 × 10<sup>16</sup>. Karena tidak mungkin dicoba semua, kami memakai SA dan GA.</p></div>
-        <div class="why-c reveal"><span class="ico">◎</span><h4>Lebih mudah dijelaskan</h4><p>Model dengan sedikit variabel, misalnya jumlah telepon ke layanan pelanggan, lebih mudah dipahami tim retensi.</p></div>
-        <div class="why-c reveal"><span class="ico">↓</span><h4>Lebih hemat</h4><p>Data yang dikumpulkan dan dihitung jadi lebih sedikit (Suleiman dkk., 2020).</p></div>
+        <div class="why-c reveal"><span class="ico">≡</span><h4>Ada variabel kembar</h4><p><i>total day charge</i> dan <i>total day minutes</i> di D1 berkorelasi hampir 1.</p></div>
+        <div class="why-c reveal"><span class="ico">2ⁿ</span><h4>Kombinasinya terlalu banyak</h4><p>56 variabel berarti 7,2 × 10<sup>16</sup> subset. Mustahil dicoba satu per satu.</p></div>
+        <div class="why-c reveal"><span class="ico">◎</span><h4>Lebih mudah dijelaskan</h4><p>Sedikit variabel, lebih mudah dipahami tim retensi.</p></div>
+        <div class="why-c reveal"><span class="ico">↓</span><h4>Lebih hemat</h4><p>Data yang dikumpulkan dan diolah lebih sedikit.</p></div>
       </div>
     </div>
   </div>
@@ -95,12 +100,12 @@
     <div>
       <h2>Alur penelitian</h2>
       <ol class="timeline">
-        <li class="reveal"><b>Data</b><span>Empat dataset churn dari paper GRAS. Imputasi dan encoding dikerjakan di dalam pipeline.</span></li>
-        <li class="reveal"><b>Nested cross-validation (3 × 3)</b><span>Outer 3-fold untuk menguji, inner 3-fold untuk fitness dan tuning. Semua metode memakai fold yang sama.</span></li>
-        <li class="reveal"><b>Seleksi variabel</b><span>EFI, SA, GA, dan hybrid SA-GA memilih subset dengan fitness F(S) = 0,99·E(S) + 0,01·|S|/p.</span></li>
-        <li class="reveal"><b>Tuning Random Forest</b><span>RF dituning ulang memakai variabel yang terpilih.</span></li>
-        <li class="reveal"><b>Evaluasi</b><span>F1, accuracy, precision, recall, ROC-AUC, dan PR-AUC dihitung pada fold uji.</span></li>
-        <li class="reveal"><b>Uji statistik</b><span>Uji Friedman membandingkan peringkat kelima metode di empat dataset.</span></li>
+        <li class="reveal"><b>Data</b><span>Empat dataset churn telekomunikasi dari paper GRAS.</span></li>
+        <li class="reveal"><b>Nested cross-validation (3 × 3)</b><span>Outer 3-fold untuk menguji, inner 3-fold untuk fitness dan tuning.</span></li>
+        <li class="reveal"><b>Seleksi variabel</b><span>EFI, SA, GA, dan hybrid SA-GA memilih subset variabel.</span></li>
+        <li class="reveal"><b>Tuning Random Forest</b><span>RF dituning ulang dengan variabel terpilih.</span></li>
+        <li class="reveal"><b>Evaluasi</b><span>F1, accuracy, precision, recall, ROC-AUC, dan PR-AUC pada fold uji.</span></li>
+        <li class="reveal"><b>Uji statistik</b><span>Uji Friedman atas peringkat kelima metode.</span></li>
       </ol>
     </div>
   </div>
@@ -110,11 +115,11 @@
     <div>
       <h2>Lima metode yang dibandingkan</h2>
       <div class="methods">
-        <div class="m-card reveal"><span class="m-tag">RF</span><p>Semua variabel dipakai. Ini pembandingnya.</p></div>
-        <div class="m-card reveal"><span class="m-tag">EFI</span><p>Variabel diurutkan menurut importance RF, lalu diambil yang di atas median.</p></div>
-        <div class="m-card reveal"><span class="m-tag">SA</span><p>Satu solusi diubah sedikit demi sedikit. Saat suhu masih tinggi, solusi yang lebih buruk kadang tetap diterima.</p><a href="#sim-sa">Coba simulasinya →</a></div>
-        <div class="m-card reveal"><span class="m-tag">GA</span><p>Sekumpulan solusi dikawinkan dan dimutasi dari generasi ke generasi.</p><a href="#sim-ga">Coba simulasinya →</a></div>
-        <div class="m-card reveal"><span class="m-tag">SA-GA</span><p>Populasi awal dipilih lewat KMeans dan dipoles SA, lalu dilanjutkan GA adaptif.</p><a href="#sim-hy">Coba simulasinya →</a></div>
+        <div class="m-card reveal"><span class="m-tag">RF</span><span class="m-name">Random Forest</span><p>Kumpulan pohon keputusan yang memprediksi lewat suara terbanyak.</p></div>
+        <div class="m-card reveal"><span class="m-tag">EFI</span><span class="m-name">Embedded feature importance</span><p>Ambil variabel dengan importance RF di atas median.</p></div>
+        <div class="m-card reveal"><span class="m-tag">SA</span><span class="m-name">Simulated Annealing</span><p>Satu solusi diubah sedikit demi sedikit sambil suhu diturunkan.</p><a href="#sim-sa">Coba simulasinya →</a></div>
+        <div class="m-card reveal"><span class="m-tag">GA</span><span class="m-name">Genetic Algorithm</span><p>Populasi solusi disilangkan dan dimutasi tiap generasi.</p><a href="#sim-ga">Coba simulasinya →</a></div>
+        <div class="m-card reveal"><span class="m-tag">SA-GA</span><span class="m-name">Hybrid</span><p>Populasi awal dari KMeans, diperbaiki SA, lalu GA.</p><a href="#sim-hy">Coba simulasinya →</a></div>
       </div>
     </div>
   </div>
@@ -326,6 +331,18 @@
   </div>
 </section>
 
+<!-- ================= DATASET ================= -->
+<section id="dataset">
+  <div class="sim-head"><span class="eyebrow">DATASET</span><h2>Empat dataset churn</h2><p class="lead">Dataset publik yang juga dipakai paper GRAS. Semua angka di halaman ini dihitung dari data penuh.</p></div>
+  <div class="ds-pick" id="ds-pick"></div>
+  <div class="grid ds-grid">
+    <div class="card"><h3 id="ds-title"></h3><div class="ds-kpi" id="ds-kpi"></div><div id="ds-vars"></div><p class="muted" id="ds-src"></p></div>
+    <div class="card"><h3>Variabel paling berhubungan dengan churn</h3><div class="chart"><canvas id="ch-ds-mi"></canvas></div><p class="muted">Diukur dengan mutual information. Makin tinggi, makin banyak informasi variabel itu tentang churn.</p></div>
+    <div class="card"><h3 id="ds-by1-t"></h3><div class="chart"><canvas id="ch-ds-by1"></canvas></div><p class="muted" id="ds-by1-n"></p></div>
+    <div class="card"><h3 id="ds-by2-t"></h3><div class="chart"><canvas id="ch-ds-by2"></canvas></div><p class="muted" id="ds-by2-n"></p></div>
+  </div>
+</section>
+
 <!-- ================= METODOLOGI ================= -->
 <section id="metode">
   <div class="sim-head"><span class="eyebrow">METODOLOGI</span><h2>Cara eksperimen dijalankan</h2><p class="lead">Ringkasan rancangan eksperimen. Rincian lengkapnya ada di laporan, Bab III.</p></div>
@@ -402,13 +419,13 @@
 </main>
 
 <footer><div class="wrap foot">
-  <div><b>Seleksi Variabel Churn</b><p>Project Final Komputasi Statistik Intensif. Perbandingan RF, EFI, SA, GA, dan hybrid SA-GA pada empat dataset churn telekomunikasi.</p></div>
+  <div><b>Aplikasi SA dan GA</b><p>Project Final Komputasi Statistik Intensif. Perbandingan RF, EFI, SA, GA, dan hybrid SA-GA pada empat dataset churn telekomunikasi.</p></div>
   <div><b>Navigasi</b><p><a href="#sim-ga">Simulator GA</a> · <a href="#sim-sa">Simulator SA</a> · <a href="#sim-hy">Hybrid</a><br><a href="#ringkasan">Ringkasan</a> · <a href="#eksplorasi">Eksplorasi</a> · <a href="#referensi">Referensi</a></p></div>
   <div><b>Data</b><p>Dataset publik yang dipakai Hendro dkk. (2026). Simulator memuat sampel 1.500 baris per dataset tanpa kolom ID; halaman hasil memakai hasil agregat dan log eksperimen.</p></div>
 </div></footer>
 
-<script src="app.js?v=12"></script>
+<script src="app.js?v=21"></script>
 <script src="engine.js?v=12"></script>
-<script src="sim.js?v=12"></script>
+<script src="sim.js?v=20"></script>
 </body>
 </html>

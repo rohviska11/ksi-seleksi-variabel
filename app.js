@@ -2,9 +2,9 @@
 const DS = ['D1', 'D2', 'D3', 'D4'];
 const FAM = ['RF', 'RF-EFI', 'RF-SA', 'RF-GA', 'RF-SA-GA'];
 const FAM_LABEL = { 'RF': 'RF', 'RF-EFI': 'EFI', 'RF-SA': 'SA', 'RF-GA': 'GA', 'RF-SA-GA': 'SA-GA' };
-const COLOR = { 'RF': '#8a949a', 'RF-EFI': '#7d9bb8', 'RF-SA': '#c48a2c', 'RF-GA': '#2f6f6a', 'RF-SA-GA': '#41566e' };
+const COLOR = { 'RF': '#9aa9b8', 'RF-EFI': '#8bbfdd', 'RF-SA': '#3b7cab', 'RF-GA': '#1d3d5e', 'RF-SA-GA': '#b8914f' };
 const METRICS = ['F1', 'Accuracy', 'Precision', 'Recall', 'ROC_AUC', 'PR_AUC'];
-const DATA = {}; let OVERALL = null;
+const DATA = {}; let OVERALL = null, EDA = null;
 const CH = {};
 
 const $ = s => document.querySelector(s);
@@ -24,7 +24,7 @@ const mainOf = (d, fam) => DATA[d].main_configs[fam];
 const avg = (runs, k) => mean(runs.map(r => r[k]).filter(v => v != null));
 
 // ---------------- navigasi (hash) ----------------
-const CRUMB = { beranda: ['Beranda'], 'sim-ga': ['Simulator', 'Genetic Algorithm'], 'sim-sa': ['Simulator', 'Simulated Annealing'], 'sim-hy': ['Simulator', 'Hybrid SA-GA'],
+const CRUMB = { beranda: ['Beranda'], dataset: ['Dataset'], 'sim-ga': ['Simulator', 'Genetic Algorithm'], 'sim-sa': ['Simulator', 'Simulated Annealing'], 'sim-hy': ['Simulator', 'Hybrid SA-GA'],
   ringkasan: ['Hasil Eksperimen', 'Ringkasan'], eksplorasi: ['Hasil Eksperimen', 'Eksplorasi per konfigurasi'], sensitivitas: ['Hasil Eksperimen', 'Sensitivitas parameter'], metode: ['Metodologi & Referensi'] };
 function route() {
   const target = document.getElementById(location.hash.slice(1) || 'beranda');
@@ -172,7 +172,7 @@ function renderExplorer() {
   // perbandingan
   const cmp = FAM.map(fam => fam === EX.fam ? m : mainOf(d, fam));
   chart('ch-cmp', { type: 'bar', data: { labels: cmp.map(x => x.replace('RF-', '')), datasets: [{ label: 'F1 rata-rata', data: cmp.map(x => avg(runsOf(d, x), 'F1')),
-    backgroundColor: FAM.map(fam => fam === EX.fam ? COLOR['RF-SA'] : '#c9d6d9') }] },
+    backgroundColor: FAM.map(fam => fam === EX.fam ? COLOR['RF-SA'] : '#d6e0ee') }] },
     options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false } } } });
 
   // grafik tambahan: importance EFI atau tahap SA hybrid
@@ -183,7 +183,7 @@ function renderExplorer() {
     const idx = D.importance.Variable.map((v, i) => i).sort((a, b) => D.importance.Importance[b] - D.importance.Importance[a]).slice(0, 25);
     const chosen = new Set(runs[0].features);
     chart('ch-extra', { type: 'bar', data: { labels: idx.map(i => D.importance.Variable[i]), datasets: [{ label: 'Importance', data: idx.map(i => D.importance.Importance[i]),
-      backgroundColor: idx.map(i => chosen.has(D.importance.Variable[i]) ? COLOR['RF-EFI'] : '#d5dadb') }] },
+      backgroundColor: idx.map(i => chosen.has(D.importance.Variable[i]) ? COLOR['RF-EFI'] : '#d6e0ee') }] },
       options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false } } } });
     $('#ex-extra-note').textContent = 'Batang berwarna adalah variabel yang dipilih EFI di fold 1 (25 variabel teratas ditampilkan).';
   } else if (EX.fam === 'RF-SA-GA' && D.hybrid_stage[EX.fold]) {
@@ -191,7 +191,7 @@ function renderExplorer() {
     const h = D.hybrid_stage[EX.fold], r = runs.find(x => x.fold == EX.fold);
     $('#ex-extra-title').textContent = `Tahap SA pada 30 individu awal hybrid, fold ${EX.fold}`;
     chart('ch-extra', { type: 'bar', data: { labels: h.Individual, datasets: [
-      { label: 'Sebelum SA', data: h.Fitness_Before, backgroundColor: '#d5dadb' }, { label: 'Sesudah SA', data: h.Fitness_After_SA, backgroundColor: COLOR['RF-SA-GA'] }] },
+      { label: 'Sebelum SA', data: h.Fitness_Before, backgroundColor: '#d6e0ee' }, { label: 'Sesudah SA', data: h.Fitness_After_SA, backgroundColor: COLOR['RF-SA-GA'] }] },
       options: { maintainAspectRatio: false, scales: { x: { title: { display: true, text: 'Individu' } }, y: { beginAtZero: false, title: { display: true, text: 'Fitness' } } } } });
     $('#ex-extra-note').textContent = r ? `Terbaik di pool acak ${f(r.best_pool, 4)}, sesudah SA ${f(r.best_before_ga, 4)}, sesudah GA ${f(r.best_fitness, 4)}.` : '';
   } else xc.style.display = 'none';
@@ -229,7 +229,7 @@ function renderSens() {
     options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { title: { display: true, text: fac } }, y: { beginAtZero: false } } } });
   $('#se-tbl').innerHTML = tableHTML([fac, 'Best fitness', 'Variabel', 'Waktu (s)', 'F1', 'Accuracy', 'Recall', 'PR-AUC'],
     recs.map(r => [r.Value, f(r.best_fitness, 4), r.N_Features ?? '-', f(r.Selection_Time_sec, 0), f(r.F1), f(r.Accuracy), f(r.Recall), f(r.PR_AUC)]));
-  const pre = SENS_PREFIX[a], SC = DATA[SE.d].sensitivity_curves, pal = ['#2f6f6a', '#c48a2c', '#7d9bb8', '#41566e'];
+  const pre = SENS_PREFIX[a], SC = DATA[SE.d].sensitivity_curves, pal = ['#3b7cab', '#b8914f', '#8bbfdd', '#1d3d5e'];
   if (!pre) { if (CH['ch-sens-curve']) { CH['ch-sens-curve'].destroy(); delete CH['ch-sens-curve']; } $('#se-curve-note').textContent = 'Parameter RF tidak punya kurva pencarian.'; return; }
   const sets = recs.map((r, i) => { const nm = `SENS-${pre}-${fac}=${r.Value}`; const c = SC[nm] || SC[`SENS-${pre}-base`]; return c && { label: `${r.Value}${SC[nm] ? '' : ' (dasar)'}`, data: c.Best_Fitness, borderColor: pal[i % 4], pointRadius: 0, x: c.Iteration || c.Generation }; }).filter(Boolean);
   const L = Math.max(...sets.map(s => s.x.length));
@@ -250,18 +250,56 @@ function renderManual() {
     M.ga_ops.map(r => [r.Pair, bits(r.Parent1), f(+r.Parent1_Fitness, 4), bits(r.Parent2), f(+r.Parent2_Fitness, 4), `${f(+r.U_Crossover, 3)} / ${r.Pc}`, r.Crossover, bits(r.Child_Before_Mutation), r.Mutated_Bits || '-', bits(r.Child_After_Mutation)]));
 }
 
+// ---------------- beranda: contoh kromosom asli dari eksperimen ----------------
+function renderHeroChrom() {
+  const d = 'D1', r = runsOf(d, mainOf(d, 'RF-GA'))[0], used = new Set(r.features), vars = DATA[d].variables;
+  const bitsHTML = vars.map((v, i) => `<i class="${used.has(v) ? 'on' : ''}" title="${v}: ${used.has(v) ? 'dipakai' : 'tidak dipakai'}" style="animation-delay:${.7 + i * .04}s"></i>`).join('');
+  $('#hero-chrom').innerHTML = `<small>Hasil eksperimen</small><h3>Kromosom terbaik GA di Dataset 1</h3>
+    <div class="hc-bits">${bitsHTML}</div>
+    <div class="hc-key"><span><i class="on"></i>variabel dipakai</span><span><i></i>tidak dipakai</span></div>
+    <div class="hc-foot"><div><b>${used.size} / ${vars.length}</b>variabel dipakai</div><div><b>${f(+r.F1, 3)}</b>F1 data uji, fold ${r.fold}</div></div>`;
+}
+
+// ---------------- dataset ----------------
+let DSX = 'D1';
+function renderDataset() {
+  $('#ds-pick').innerHTML = DS.map((d, i) => { const e = EDA[d]; return `<button data-v="${d}" class="${d === DSX ? 'on' : ''}"><em>0${i + 1}</em><b>${DATA[d].name.replace(/^Dataset \d+ - /, '')}</b><span>${e.n.toLocaleString('id-ID')} pelanggan · ${e.p} variabel · churn ${f(e.churn_pct, 1)}%</span></button>`; }).join('');
+  $('#ds-pick').onclick = ev => { const b = ev.target.closest('button'); if (b) { DSX = b.dataset.v; renderDataset(); } };
+  const e = EDA[DSX], D = DATA[DSX], vt = D.var_types;
+  $('#ds-title').textContent = D.name;
+  $('#ds-kpi').innerHTML = [['Pelanggan', e.n.toLocaleString('id-ID')], ['Churn', `${e.churn.toLocaleString('id-ID')} (${f(e.churn_pct, 1)}%)`], ['Variabel', `${e.p} (${e.n_num} num · ${e.n_cat} kat)`], ['Sel kosong', e.missing_cells.toLocaleString('id-ID')]]
+    .map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('');
+  const cat = [...(vt.categorical || []), ...(vt.frequency || [])];
+  $('#ds-vars').innerHTML = `<b class="muted">Numerik</b><div class="vchips">${vt.numeric.map(v => `<span>${v}</span>`).join('')}</div>` +
+    (cat.length ? `<b class="muted">Kategorik</b><div class="vchips cat">${cat.map(v => `<span>${v}</span>`).join('')}</div>` : '');
+  const miss = Object.entries(e.missing_vars);
+  $('#ds-src').innerHTML = `Sumber: ${D.source}. ${D.note}` + (miss.length ? ` Variabel dengan nilai kosong: ${miss.map(([k, v]) => `${k} (${v.toLocaleString('id-ID')})`).join(', ')}.` : '');
+  chart('ch-ds-mi', { type: 'bar', data: { labels: e.mi.var, datasets: [{ label: 'Mutual information', data: e.mi.val, backgroundColor: e.mi.var.map((_, i) => i < 2 ? '#3b7cab' : '#b0cde3'), borderRadius: 4 }] },
+    options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false } } } });
+  const avgC = e.churn_pct;
+  Object.entries(e.by).forEach(([v, g], k) => {
+    $(`#ds-by${k + 1}-t`).textContent = `Proporsi churn menurut ${v}`;
+    $(`#ds-by${k + 1}-n`).textContent = `Dikelompokkan per ${g.kind}. Garis putus-putus = rata-rata churn ${f(avgC, 1)}%.`;
+    chart(`ch-ds-by${k + 1}`, { type: 'bar', data: { labels: g.labels, datasets: [
+      { label: 'Churn (%)', data: g.churn, backgroundColor: g.churn.map(c => c > avgC ? '#b8914f' : '#8bbfdd'), borderRadius: 4 },
+      { type: 'line', label: 'Rata-rata', data: g.labels.map(() => avgC), borderColor: '#1d3d5e', borderDash: [5, 4], pointRadius: 0, borderWidth: 1.5 }] },
+      options: { maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { afterLabel: c => c.datasetIndex ? '' : `n = ${g.n[c.dataIndex].toLocaleString('id-ID')} pelanggan` } } }, scales: { y: { title: { display: true, text: '% churn' } } } } });
+  });
+}
+
 // ---------------- init ----------------
 window.READY = (async () => {
   const get = n => fetch(`data/${n}.json`).then(r => r.json());
   OVERALL = await get('overall');
   for (const d of DS) DATA[d] = await get(d);
   Chart.defaults.font.family = 'Inter,"Segoe UI",system-ui,sans-serif';
-  Chart.defaults.color = '#3c4a50';
+  Chart.defaults.color = '#34465a';
   renderSummary();
   setControls(mainOf('D1', 'RF-GA')); setControls(mainOf('D1', 'RF-SA'));
   renderExplorer();
   renderSensFactors(); renderSens();
   renderManual();
+  EDA = await get('eda'); renderDataset(); renderHeroChrom();
   const sp = document.getElementById('splash'); setTimeout(() => sp.classList.add('hide'), 600); setTimeout(() => sp.remove(), 1500);
 })().catch(e => {
   console.error(e); document.getElementById('splash')?.remove(); document.querySelector('main').insertAdjacentHTML('afterbegin', `<div class="note">Gagal memuat data: ${e.message}. Buka lewat server (GitHub Pages atau python -m http.server), bukan langsung dari file.</div>`); });
