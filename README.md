@@ -58,6 +58,21 @@ D4 berisi pelanggan yang sama dengan D1 dalam bentuk ringkas, sehingga hasil ked
 | `sim.js`, `engine.js`, `worker.js` | Simulator GA, SA, dan hybrid yang berjalan di browser |
 | `data/` | Hasil agregat, log fitness, dan sampel 1.500 baris per dataset untuk simulator |
 | `notebooks/` | Notebook eksperimen beserta outputnya |
+| `src/ksi_fs/` | Kode program eksperimen yang dipanggil oleh notebook |
+
+Isi modul `src/ksi_fs`:
+
+| Berkas | Isi |
+|---|---|
+| `config.py` | Seluruh nilai parameter beserta sumbernya (paper atau rancangan sendiri) |
+| `data.py` | Pembacaan dan pembersihan awal keempat dataset |
+| `preprocessing.py` | Imputasi, one-hot encoding, frequency encoding, dan pipeline RF |
+| `fitness.py` | Fungsi fitness dengan RF proxy dan inner cross-validation |
+| `sa.py` | Simulated annealing: pola pendinginan, suhu awal, dan aturan penerimaan |
+| `ga.py` | Genetic algorithm: seleksi induk, crossover, mutasi, dan elitism |
+| `hybrid.py` | Hybrid SA-GA: pool acak, pemilihan dengan KMeans, tahap SA, lalu GA |
+| `evaluation.py` | Nested cross-validation, tuning RF, evaluasi, dan penyimpanan hasil |
+| `plots.py` | Fungsi grafik yang dipakai di notebook |
 
 Notebook di folder `notebooks/`:
 
@@ -67,7 +82,7 @@ Notebook di folder `notebooks/`:
 | `01` sampai `04` | Eksperimen lengkap untuk D1 sampai D4: eksplorasi, kelima metode, sensitivitas, dan perbandingan |
 | `05_Comparison_All_Datasets.ipynb` | Rekap lintas dataset dan uji Friedman-Nemenyi |
 
-Notebook memanggil modul `src/ksi_fs` dan file data mentah yang tidak disertakan di repository ini. Output setiap sel sudah tersimpan, sehingga hasilnya dapat dibaca tanpa menjalankan ulang.
+File data mentah tidak disertakan di repository ini. Untuk menjalankan ulang notebook, unduh keempat dataset dari Kaggle, simpan di folder `Dataset/` sejajar dengan `src/` dengan nama file seperti di `src/ksi_fs/data.py`, lalu jalankan notebook dari folder `notebooks/`. Output setiap sel sudah tersimpan, sehingga hasilnya dapat dibaca tanpa menjalankan ulang.
 
 ## Simulator di website
 
