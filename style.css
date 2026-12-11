@@ -207,7 +207,7 @@ input[type=range]{flex:1;accent-color:var(--pri);height:20px}
 .bits.sm .bit{width:13px;height:18px;font-size:.58rem}
 .bit.o1.b1{background:var(--pri);border-color:var(--pri)}.bit.o1.b0{background:var(--pri-l);color:#3a78a6;border-color:#cbdcec}
 .bit.o2.b1{background:var(--bur);color:#fff;border-color:var(--bur)}.bit.o2.b0{background:var(--bur-l);color:#5a7fa0;border-color:#c9d9e8}
-.bit.flip{animation:flip .9s ease both;outline:2px solid var(--gold);outline-offset:1px}
+.bit.flip{animation:flip .9s ease both;outline:2px solid #e07b1f;outline-offset:1px}
 .bit.cutl{margin-left:9px;position:relative}
 .bit.cutl::before{content:"";position:absolute;left:-7px;top:-5px;bottom:-5px;border-left:2px dashed var(--gold)}
 @keyframes bitin{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
@@ -360,3 +360,4 @@ footer{background:linear-gradient(135deg,var(--pri-d),var(--pri) 70%,#4f8fbd)}
 .hero-in{z-index:1}
 @media(max-width:900px){.hero-bg{width:100%;opacity:.45}}
 .hero-in>p{max-width:540px}
+.find .bit.sw{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin:0 3px;font-size:0;animation:none}

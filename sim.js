@@ -22,51 +22,51 @@ const CHOICE = {
 };
 const SPEC = {
   rf: [
-    { id: 'n_estimators', label: 'n_estimators', min: 10, max: 300, step: 10, help: 'Lebih banyak pohon, lebih stabil tapi lama.' },
-    { id: 'max_depth', label: 'max_depth', min: 0, max: 30, step: 1, help: 'Kedalaman maksimum. 0 = tanpa batas.' },
-    { id: 'min_samples_split', label: 'min_samples_split', min: 2, max: 50, step: 1, help: 'Sampel minimum agar simpul dipecah.' },
-    { id: 'min_samples_leaf', label: 'min_samples_leaf', min: 1, max: 30, step: 1, help: 'Sampel minimum di tiap daun.' },
-    { id: 'max_features', label: 'max_features', choice: 'mf', help: 'Variabel yang diundi di tiap pemecahan.' },
-    { id: 'criterion', label: 'criterion', choice: 'crit', help: 'Ukuran untuk memilih pemecahan.' },
-    { id: 'class_weight', label: 'class_weight', choice: 'rfcw', help: 'Balanced menambah bobot kelas churn.' },
+    { id: 'n_estimators', label: 'n_estimators', min: 10, max: 300, step: 10, help: 'Jumlah pohon keputusan. Nilai yang lebih besar memberi hasil lebih stabil, tetapi waktu komputasi lebih lama.' },
+    { id: 'max_depth', label: 'max_depth', min: 0, max: 30, step: 1, help: 'Kedalaman maksimum pohon. Nilai 0 berarti tanpa batas.' },
+    { id: 'min_samples_split', label: 'min_samples_split', min: 2, max: 50, step: 1, help: 'Jumlah sampel minimum agar sebuah simpul dapat dipecah.' },
+    { id: 'min_samples_leaf', label: 'min_samples_leaf', min: 1, max: 30, step: 1, help: 'Jumlah sampel minimum pada setiap daun.' },
+    { id: 'max_features', label: 'max_features', choice: 'mf', help: 'Jumlah variabel yang dipertimbangkan pada setiap pemecahan simpul.' },
+    { id: 'criterion', label: 'criterion', choice: 'crit', help: 'Ukuran yang dipakai untuk memilih pemecahan terbaik.' },
+    { id: 'class_weight', label: 'class_weight', choice: 'rfcw', help: 'Pilihan balanced memberi bobot lebih besar pada kelas churn.' },
   ],
   data: [
-    { id: 'rows', label: 'Jumlah baris dipakai', min: 300, max: 1500, step: 100, help: 'Lebih banyak, lebih stabil tapi lambat.' },
-    { id: 'alpha', label: 'alpha (bobot error)', min: .5, max: 1, step: .01, help: 'Makin kecil, makin sedikit variabel yang dipilih.' },
-    { id: 'err', label: 'Ukuran error E(S)', choice: 'err', help: 'Kesalahan yang ingin diperkecil.' },
-    { id: 'trees', label: 'Jumlah pohon RF fitness', min: 10, max: 150, step: 10, help: 'Pohon RF untuk menghitung fitness.' },
-    { id: 'k', label: 'Inner fold', min: 2, max: 5, step: 1, help: 'Fold CV untuk menghitung error.' },
-    { id: 'cw', label: 'Class weight', choice: 'cw', help: 'Balanced menambah bobot kelas churn.' },
-    { id: 'seed', label: 'Seed acak', min: 1, max: 999, step: 1, help: 'Seed sama, hasil sama.' },
+    { id: 'rows', label: 'Jumlah baris dipakai', min: 300, max: 1500, step: 100, help: 'Jumlah baris sampel yang dipakai. Nilai yang lebih besar memberi hasil lebih stabil, tetapi proses lebih lama.' },
+    { id: 'alpha', label: 'alpha (bobot error)', min: .5, max: 1, step: .01, help: 'Nilai yang lebih kecil memperbesar penalti jumlah variabel, sehingga variabel yang terpilih lebih sedikit.' },
+    { id: 'err', label: 'Ukuran error E(S)', choice: 'err', help: 'Ukuran kesalahan yang diminimumkan oleh fungsi fitness.' },
+    { id: 'trees', label: 'Jumlah pohon RF fitness', min: 10, max: 150, step: 10, help: 'Jumlah pohon Random Forest untuk menghitung fitness.' },
+    { id: 'k', label: 'Inner fold', min: 2, max: 5, step: 1, help: 'Jumlah fold validasi silang untuk menghitung error.' },
+    { id: 'cw', label: 'Class weight', choice: 'cw', help: 'Pilihan balanced memberi bobot lebih besar pada kelas churn.' },
+    { id: 'seed', label: 'Seed acak', min: 1, max: 999, step: 1, help: 'Seed yang sama menghasilkan run yang sama.' },
   ],
   ga: [
-    { id: 'pop', label: 'Ukuran populasi', min: 4, max: 100, step: 2, help: 'Kromosom per generasi.' },
-    { id: 'gen', label: 'Jumlah generasi', min: 1, max: 100, step: 1, help: 'Berapa kali populasi diperbarui.' },
+    { id: 'pop', label: 'Ukuran populasi', min: 4, max: 100, step: 2, help: 'Jumlah kromosom pada setiap generasi.' },
+    { id: 'gen', label: 'Jumlah generasi', min: 1, max: 100, step: 1, help: 'Jumlah generasi sebelum pencarian dihentikan.' },
     { id: 'sel', label: 'Seleksi induk', choice: 'sel' },
-    { id: 'K', label: 'Ukuran turnamen K', min: 2, max: 10, step: 1, show: s => s.sel === 'tournament', help: 'Makin besar, seleksi makin ketat.' },
+    { id: 'K', label: 'Ukuran turnamen K', min: 2, max: 10, step: 1, show: s => s.sel === 'tournament', help: 'Nilai yang lebih besar membuat seleksi induk lebih ketat.' },
     { id: 'cx', label: 'Crossover', choice: 'cx' },
-    { id: 'pc', label: 'Peluang crossover pc', min: 0, max: 1, step: .05, help: 'Peluang induk disilangkan.' },
-    { id: 'pm', label: 'Peluang mutasi pm (per bit)', min: 0, max: .5, step: .01, help: 'Peluang tiap bit dibalik.' },
-    { id: 'elit', label: 'Elitisme', min: 0, max: 5, step: 1, help: 'Individu terbaik yang disalin utuh.' },
-    { id: 'init', label: 'Peluang bit 1 di populasi awal', min: .1, max: .9, step: .05, help: 'Proporsi variabel terpilih di awal.' },
+    { id: 'pc', label: 'Peluang crossover pc', min: 0, max: 1, step: .05, help: 'Peluang sepasang induk mengalami crossover.' },
+    { id: 'pm', label: 'Peluang mutasi pm (per bit)', min: 0, max: .5, step: .01, help: 'Peluang setiap bit pada kromosom anak dibalik.' },
+    { id: 'elit', label: 'Elitisme', min: 0, max: 5, step: 1, help: 'Jumlah kromosom terbaik yang disalin utuh ke generasi berikutnya.' },
+    { id: 'init', label: 'Peluang bit 1 di populasi awal', min: .1, max: .9, step: .05, help: 'Proporsi variabel yang terpilih pada populasi awal.' },
   ],
   sa: [
-    { id: 'iter', label: 'Jumlah iterasi', min: 5, max: 300, step: 5, help: 'Banyak langkah yang dicoba.' },
+    { id: 'iter', label: 'Jumlah iterasi', min: 5, max: 300, step: 5, help: 'Jumlah langkah pencarian yang dijalankan.' },
     { id: 'sched', label: 'Cooling schedule', choice: 'sched' },
-    { id: 'rate', label: 'Cooling rate r', min: .5, max: .99, step: .01, show: s => s.sched === 'geometric', help: 'Makin kecil, makin cepat dingin.' },
+    { id: 'rate', label: 'Cooling rate r', min: .5, max: .99, step: .01, show: s => s.sched === 'geometric', help: 'Nilai yang lebih kecil membuat temperatur turun lebih cepat.' },
     { id: 't0mode', label: 'Temperatur awal T0', choice: 't0mode' },
-    { id: 'T0', label: 'T0 manual', min: .001, max: 2, step: .001, show: s => s.t0mode === 'manual', help: 'Suhu awal pilihan sendiri.' },
-    { id: 'p0', label: 'Target peluang awal p0', min: .1, max: .9, step: .05, show: s => s.t0mode === 'calibrated', help: 'Peluang awal menerima langkah yang lebih buruk.' },
+    { id: 'T0', label: 'T0 manual', min: .001, max: 2, step: .001, show: s => s.t0mode === 'manual', help: 'Temperatur awal yang ditentukan sendiri.' },
+    { id: 'p0', label: 'Target peluang awal p0', min: .1, max: .9, step: .05, show: s => s.t0mode === 'calibrated', help: 'Peluang menerima solusi yang lebih buruk pada awal pencarian.' },
     { id: 'probes', label: 'Tetangga untuk kalibrasi', min: 3, max: 30, step: 1, show: s => s.t0mode === 'calibrated' },
-    { id: 'Tmin', label: 'Temperatur minimum Tmin', min: .0001, max: .05, step: .0001, help: 'Batas bawah suhu.' },
-    { id: 'acc', label: 'Aturan penerimaan', choice: 'acc', help: 'Aturan menerima solusi lebih buruk.' },
-    { id: 'nflip', label: 'Bit dibalik per langkah', min: 1, max: 5, step: 1, help: 'Besar lompatan ke tetangga.' },
+    { id: 'Tmin', label: 'Temperatur minimum Tmin', min: .0001, max: .05, step: .0001, help: 'Batas bawah temperatur.' },
+    { id: 'acc', label: 'Aturan penerimaan', choice: 'acc', help: 'Aturan untuk menerima solusi yang lebih buruk.' },
+    { id: 'nflip', label: 'Bit dibalik per langkah', min: 1, max: 5, step: 1, help: 'Jumlah bit yang dibalik untuk membentuk solusi tetangga.' },
     { id: 'init', label: 'Peluang bit 1 di solusi awal', min: .1, max: .9, step: .05 },
   ],
   hy: [
-    { id: 'K0', label: 'K0 (pool = K0 × populasi)', min: 1, max: 8, step: 1, help: 'Ukuran pool awal untuk KMeans.' },
+    { id: 'K0', label: 'K0 (pool = K0 × populasi)', min: 1, max: 8, step: 1, help: 'Ukuran pool awal yang dikelompokkan dengan KMeans.' },
     { id: 'pop', label: 'Ukuran populasi', min: 4, max: 60, step: 2 },
-    { id: 'nsa', label: 'Individu yang diperbaiki SA', min: 0, max: 60, step: 1, help: '0 = tanpa tahap SA.' },
+    { id: 'nsa', label: 'Individu yang diperbaiki SA', min: 0, max: 60, step: 1, help: 'Nilai 0 berarti tahap SA dilewati.' },
     { id: 'saIter', label: 'Iterasi SA per individu', min: 1, max: 60, step: 1 },
     { id: 'saRate', label: 'Cooling rate SA', min: .5, max: .99, step: .01 },
     { id: 'gen', label: 'Generasi GA', min: 1, max: 100, step: 1 },
@@ -333,7 +333,7 @@ function gaViewer(root, tr, P, onMove) {
           return `<div class="selrow">${head}<div class="sel-m">${mid}</div><div class="sel-r">${bits(old[sx.win].m, { stagger: true })}<span class="muted">induk terpilih ${lbl(sx.win)}</span></div></div>`;
         }));
         const ex = P.sel === 'tournament'
-          ? `Untuk setiap induk, <b>K = ${P.K}</b> individu diambil acak sebagai peserta. Peserta dengan <b>fitness terkecil</b> menang (emas) dan menjadi induk. Dua turnamen menghasilkan satu pasangan induk.`
+          ? `Untuk setiap induk, <b>K = ${P.K}</b> individu diambil acak sebagai peserta. Peserta dengan <b>fitness terkecil</b> menang dan menjadi induk. Dua turnamen menghasilkan satu pasangan induk.`
           : P.sel === 'roulette' ? `Roda dibagi sesuai peluang yang sebanding dengan <b>1/fitness</b>, jadi kromosom dengan fitness kecil mendapat potongan lebih lebar. Bilangan acak u (penunjuk) menentukan potongan yang terpilih.`
           : `Setiap kromosom diberi bobot menurut peringkat: terbaik ${n}, terburuk 1. Peluang terpilih = bobot / jumlah bobot, lalu bilangan acak u menunjuk potongan roda.`;
         return { explain: ex + (P.elit ? ` Elitisme mengisi ${P.elit} tempat, sisanya ${P.pop - P.elit} diisi anak dari ${T.pairs.length} pasangan.` : ''), html: rows.join('') + more(T.pairs), after: bindMore };
@@ -351,14 +351,14 @@ function gaViewer(root, tr, P, onMove) {
             <span class="tag">Anak 2</span>${bits(pr.kids[1].before, { from: pr.kids[1].from, stagger: true, cut })}</div></div>`;
         });
         const how = P.cx === 'one_point' ? 'satu titik potong dipilih acak, lalu bagian setelah titik itu ditukar antarinduk' : P.cx === 'two_point' ? 'dua titik potong dipilih acak, lalu bagian di antara keduanya ditukar' : 'setiap bit ditukar dengan peluang 0,5';
-        return { explain: `Untuk setiap pasangan diambil bilangan acak u. Jika u &lt; pc, ${how}. Gen berwarna teal berasal dari induk 1 dan gen biru dari induk 2, sehingga terlihat gen mana yang diwarisi anak.`, html: rows.join('') + more(T.pairs), after: bindMore };
+        return { explain: `Untuk setiap pasangan diambil bilangan acak u. Jika u &lt; pc, ${how}. Gen biru tua berasal dari induk 1 dan gen biru muda berasal dari induk 2, sehingga terlihat gen mana yang diwarisi anak.`, html: rows.join('') + more(T.pairs), after: bindMore };
       }
       if (s === 3) {
         const rows = pairLim(T.pairs).flatMap((pr, k) => pr.kids.map((kd, ci) => `<div class="mutrow"><div class="cx-h"><b>Pasangan ${k + 1}, anak ${ci + 1}</b>
             <span class="badge ${kd.flips.length ? 'red' : 'gray'}">${kd.flips.length ? `${kd.flips.length} bit berubah: ${kd.flips.map(j => `${j + 1} (${SIM.enc.names[j]})`).join(', ')}` : 'tidak ada bit berubah'}</span>
             ${pr.kept[ci] ? '' : '<span class="badge gray">tidak masuk, populasi sudah penuh</span>'}</div>
             <div class="cx-grid"><span class="tag">Sebelum</span>${bits(kd.before)}<span class="tag">Sesudah</span>${bits(kd.after, { flips: kd.flips })}</div></div>`));
-        return { explain: `Setiap bit anak dibalik (0 ↔ 1) dengan peluang <b>pm = ${fx(T.pairs[0].pm, 3)}</b>${T.pairs[0].better != null ? ' (adaptif)' : ''}. Dengan ${p} bit, rata-rata ${fx(T.pairs[0].pm * p, 1)} bit berubah per anak. Bit berbingkai emas adalah bit yang terbalik. Jika semua bit menjadi 0, satu bit acak diubah ke 1 agar subset tidak kosong.`, html: rows.join('') + more(T.pairs), after: bindMore };
+        return { explain: `Setiap bit anak dibalik (0 ↔ 1) dengan peluang <b>pm = ${fx(T.pairs[0].pm, 3)}</b>${T.pairs[0].better != null ? ' (adaptif)' : ''}. Dengan ${p} bit, rata-rata ${fx(T.pairs[0].pm * p, 1)} bit berubah per anak. Bit bergaris tepi oranye adalah bit yang berubah. Jika semua bit menjadi 0, satu bit acak diubah ke 1 agar subset tidak kosong.`, html: rows.join('') + more(T.pairs), after: bindMore };
       }
       if (s === 4) return { explain: `Generasi baru disusun dari ${P.elit} elit dan anak hasil mutasi, lalu fitness setiap kromosom dihitung lewat inner cross-validation dan populasi diurutkan lagi.`,
         html: popTable(nw, x => x.o.elite != null ? `<span class="badge amber">elit dari ${lbl(x.o.elite)}</span>` : `<span class="badge">anak ${x.o.child + 1} pasangan ${x.o.pair + 1}</span>`) };
@@ -405,7 +405,6 @@ function saViewer(root, tr, P, onMove) {
 
 // ================= hybrid viewer =================
 function hyViewer(root, tr, P, onMove) {
-  const hue = c => `hsl(${(c * 137) % 360} 60% 50%)`;
   let gaSt = null;
   const st = makeStepper(root, {
     max: 1, slideName: 'Tahap', loopFrom: 0, slideLabel: () => '',
@@ -413,15 +412,15 @@ function hyViewer(root, tr, P, onMove) {
     onMove: (g, s) => onMove && onMove(s),
     render: (g, s) => {
       if (s === 0) {
-        const order = [...tr.pool.keys()].sort((a, b) => tr.pool[a].cl - tr.pool[b].cl || tr.pool[a].f - tr.pool[b].f);
-        return { explain: `Sebanyak K0 × populasi = <b>${tr.pool.length}</b> kromosom dibangkitkan acak lalu dikelompokkan KMeans menjadi ${P.pop} klaster menurut kemiripan bitnya. Warna strip di kiri menunjukkan klaster, bintang menandai kromosom terbaik di klasternya.`,
-          html: `<div class="heat">${order.map((i, q) => `<div class="hrow ${tr.chosen.includes(i) ? 'chosen' : ''}" style="--c:${hue(tr.pool[i].cl)};animation-delay:${q * 8}ms">${tr.pool[i].m.map(b => `<i class="h${b}"></i>`).join('')}<span>${fx(tr.pool[i].f)}</span></div>`).join('')}</div>` };
+        const order = [...tr.pool.keys()].sort((a, b) => tr.pool[a].f - tr.pool[b].f), top = order.slice(0, 15);
+        return { explain: `Sebanyak K0 × populasi = <b>${tr.pool.length}</b> kromosom dibangkitkan secara acak, lalu dikelompokkan dengan KMeans menjadi ${P.pop} klaster menurut kemiripan bitnya. Daftar di bawah menampilkan 15 kromosom dengan fitness terkecil.`,
+          html: `<div class="poplist">${top.map((i, q) => `<div class="poprow" style="animation-delay:${q * 30}ms"><span class="pid">${q + 1}</span>${bits(tr.pool[i].m)}<b class="fval">${fx(tr.pool[i].f)}</b><span class="org"><span class="badge">klaster ${tr.pool[i].cl + 1}</span></span></div>`).join('')}</div><p class="muted" style="margin-top:8px">${tr.pool.length - top.length} kromosom lainnya tidak ditampilkan.</p>` };
       }
       if (s === 1) return { explain: `Dari setiap klaster diambil satu kromosom dengan fitness terkecil, sehingga populasi awal beragam tetapi tetap berkualitas. Bila ada klaster kosong, sisanya diisi kromosom terbaik yang belum terpilih.`,
-        html: `<div class="poplist">${tr.chosen.map((i, q) => `<div class="poprow" style="animation-delay:${q * 30}ms"><span class="pid" style="border-left:4px solid ${hue(tr.pool[i].cl)}">${lbl(q)}</span>${bits(tr.pool[i].m)}<b class="fval">${fx(tr.pool[i].f)}</b><span class="org"><span class="badge">klaster ${tr.pool[i].cl + 1}</span></span></div>`).join('')}</div>` };
+        html: `<div class="poplist">${tr.chosen.map((i, q) => `<div class="poprow" style="animation-delay:${q * 30}ms"><span class="pid">${lbl(q)}</span>${bits(tr.pool[i].m)}<b class="fval">${fx(tr.pool[i].f)}</b><span class="org"><span class="badge">klaster ${tr.pool[i].cl + 1}</span></span></div>`).join('')}</div>` };
       if (s === 2) {
         const b0 = Math.min(...tr.sa.map(x => x.before.f)), b1 = Math.min(...tr.sa.map(x => x.after.f)), mx = Math.max(...tr.sa.map(x => x.before.f));
-        return { explain: `${Math.min(P.nsa, P.pop)} individu pertama diperbaiki SA masing-masing ${P.saIter} iterasi (geometric r = ${fv(P.saRate)}, T0 = 2p, penerimaan SAGA). Terbaik sebelum SA ${fx(b0)}, sesudah SA <b>${fx(b1)}</b>. Bit berbingkai emas adalah bit yang diubah SA.`,
+        return { explain: `${Math.min(P.nsa, P.pop)} individu pertama diperbaiki SA masing-masing ${P.saIter} iterasi (geometric r = ${fv(P.saRate)}, T0 = 2p, penerimaan SAGA). Terbaik sebelum SA ${fx(b0)}, sesudah SA <b>${fx(b1)}</b>. Bit bergaris tepi oranye adalah bit yang diubah oleh SA.`,
           html: `<div class="poplist">${tr.sa.map((x, q) => `<div class="poprow sa2" style="animation-delay:${q * 40}ms"><span class="pid">${lbl(q)}</span>${bits(x.after.m, { diff: x.before.m })}
             <span class="dbar"><i class="b" style="width:${100 * x.before.f / mx}%"></i><i class="a" style="width:${100 * x.after.f / mx}%"></i></span><b class="fval">${fx(x.before.f)} → ${fx(x.after.f)}</b></div>`).join('')}</div>` };
       }

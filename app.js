@@ -281,7 +281,7 @@ function renderDataset() {
   const avgC = e.churn_pct;
   Object.entries(e.by).forEach(([v, g], k) => {
     $(`#ds-by${k + 1}-t`).textContent = `Proporsi churn menurut ${v}`;
-    $(`#ds-by${k + 1}-n`).textContent = `Dikelompokkan per ${g.kind}. Garis putus-putus = rata-rata churn ${f(avgC, 1)}%.`;
+    $(`#ds-by${k + 1}-n`).textContent = (g.kind === 'kuintil' ? 'Pelanggan dibagi menjadi lima kelompok menurut nilai variabel ini.' : 'Pelanggan dikelompokkan menurut kategori variabel ini.') + ` Garis putus-putus menunjukkan rata-rata churn sebesar ${f(avgC, 1)}%.`;
     chart(`ch-ds-by${k + 1}`, { type: 'bar', data: { labels: g.labels, datasets: [
       { label: 'Churn (%)', data: g.churn, backgroundColor: g.churn.map(c => c > avgC ? '#b8914f' : '#8bbfdd'), borderRadius: 4 },
       { type: 'line', label: 'Rata-rata', data: g.labels.map(() => avgC), borderColor: '#1d3d5e', borderDash: [5, 4], pointRadius: 0, borderWidth: 1.5 }] },

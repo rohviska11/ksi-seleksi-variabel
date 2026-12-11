@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;1,400;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-<link rel="stylesheet" href="style.css?v=25">
+<link rel="stylesheet" href="style.css?v=26">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false})"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -50,13 +50,12 @@
       <div class="row2"><div><label for="csv-target">Kolom target</label><select id="csv-target"></select></div><div><label for="csv-pos">Kelas positif</label><select id="csv-pos"></select></div></div>
       <details><summary>Variabel kandidat</summary><div class="check-list" id="csv-vars"></div></details>
     </div>
-    <p class="sim-note">Simulator memakai sampel data, jadi angkanya bisa sedikit berbeda dari hasil eksperimen.</p>
   </div>
   <div id="data-params" class="params grid-params"></div>
 </div>
 
 <div id="rf-panel" class="card rf-panel">
-  <div class="rf-h"><div><span class="step-no">Langkah 1 · lanjutan</span><h3 class="step-t">Atur Random Forest model akhir</h3><p class="muted">Dipakai untuk menguji subset terbaik, sama untuk GA, SA, dan hybrid. Fitness selama pencarian tetap memakai RF proxy.</p></div><button class="btn ghost sm" id="rf-reset">Kembalikan default</button></div>
+  <div class="rf-h"><div><span class="step-no">Langkah 1 · lanjutan</span><h3 class="step-t">Atur Random Forest model akhir</h3><p class="muted">Model ini dipakai untuk menguji subset terbaik dari GA, SA, dan hybrid. Fitness selama pencarian tetap dihitung dengan RF proxy.</p></div><button class="btn ghost sm" id="rf-reset">Kembalikan default</button></div>
   <label for="rf-preset">Isi dari preset</label><select id="rf-preset"></select>
   <div id="rf-params" class="params grid-params"></div>
 </div>
@@ -165,8 +164,8 @@
         <div class="step-no">Langkah 3 · Hasil dan alur proses</div><div class="kpis" id="ga-kpi"></div>
         <div class="card flow-card"><span class="eyebrow">ALUR SATU GENERASI</span><h3>Dari populasi lama ke populasi baru</h3><div id="ga-flow"></div></div>
         <div class="grid g2">
-          <div class="card"><h3>Konvergensi</h3><div class="chart"><canvas id="ch-ga-conv"></canvas></div><p class="muted">Titik emas menandai generasi atau iterasi yang sedang ditampilkan di atas.</p></div>
-          <div class="card"><h3>Cara membaca</h3><ul class="find"><li><b>Kotak teal</b>: bit 1, variabel dipakai. Kotak pucat: bit 0.</li><li><b>Crossover</b>: teal dari induk 1, biru dari induk 2.</li><li><b>Bingkai emas</b>: bit yang dibalik mutasi.</li><li><b>Fitness</b>: makin kecil makin baik.</li></ul></div>
+          <div class="card"><h3>Konvergensi</h3><div class="chart"><canvas id="ch-ga-conv"></canvas></div><p class="muted">Titik pada kurva menandai generasi atau iterasi yang sedang ditampilkan di atas.</p></div>
+          <div class="card"><h3>Cara membaca</h3><ul class="find"><li><span class="bit b1 sw"></span> Kotak biru (bit 1) berarti variabel dipakai, sedangkan <span class="bit b0 sw"></span> kotak putih (bit 0) berarti variabel tidak dipakai.</li><li>Pada tahap crossover, <span class="bit o1 b1 sw"></span> biru tua berasal dari induk 1 dan <span class="bit o2 b1 sw"></span> biru muda berasal dari induk 2.</li><li><span class="bit b1 flip sw"></span> Kotak bergaris tepi oranye adalah bit yang berubah karena mutasi.</li><li>Fitness yang lebih kecil berarti solusi lebih baik.</li></ul></div>
         </div>
         <div class="card"><span class="step-no">Langkah 4</span><h3>Bandingkan dengan run sebelumnya</h3><p class="muted">Kurva setiap run disimpan di sini. Garis tebal adalah run terakhir.</p>
           <div class="chart"><canvas id="ch-ga-hist"></canvas></div><div class="scroll" id="ga-histtbl"></div><div class="btn-row"><button class="btn ghost sm" id="ga-clear">Hapus riwayat</button></div></div>
@@ -190,8 +189,8 @@
         <div class="step-no">Langkah 3 · Hasil dan alur proses</div><div class="kpis" id="sa-kpi"></div>
         <div class="card flow-card"><span class="eyebrow">ALUR SATU ITERASI</span><h3>Dari solusi sekarang ke keputusan</h3><div class="note info" id="sa-t0"></div><div id="sa-flow"></div></div>
         <div class="grid g2">
-          <div class="card"><h3>Konvergensi</h3><div class="chart"><canvas id="ch-sa-conv"></canvas></div><p class="muted">Titik emas menandai generasi atau iterasi yang sedang ditampilkan di atas.</p></div>
-          <div class="card"><h3>Temperatur dan peluang diterima</h3><div class="chart"><canvas id="ch-sa-temp"></canvas></div><p class="muted">Titik teal menunjukkan peluang tetangga diterima di tiap iterasi.</p></div>
+          <div class="card"><h3>Konvergensi</h3><div class="chart"><canvas id="ch-sa-conv"></canvas></div><p class="muted">Titik pada kurva menandai generasi atau iterasi yang sedang ditampilkan di atas.</p></div>
+          <div class="card"><h3>Temperatur dan peluang diterima</h3><div class="chart"><canvas id="ch-sa-temp"></canvas></div><p class="muted">Titik biru menunjukkan peluang solusi tetangga diterima pada setiap iterasi.</p></div>
         </div>
         <div class="card"><span class="step-no">Langkah 4</span><h3>Bandingkan dengan run sebelumnya</h3><p class="muted">Kurva setiap run disimpan di sini. Garis tebal adalah run terakhir.</p>
           <div class="chart"><canvas id="ch-sa-hist"></canvas></div><div class="scroll" id="sa-histtbl"></div><div class="btn-row"><button class="btn ghost sm" id="sa-clear">Hapus riwayat</button></div></div>
@@ -215,7 +214,7 @@
         <div class="step-no">Langkah 3 · Hasil dan alur proses</div><div class="kpis" id="hy-kpi"></div>
         <div class="card flow-card"><span class="eyebrow">ALUR HYBRID</span><h3>Pool, klaster, SA, lalu GA</h3><div id="hy-flow"></div></div>
         <div class="grid g2">
-          <div class="card"><h3>Konvergensi</h3><div class="chart"><canvas id="ch-hy-conv"></canvas></div><p class="muted">Titik emas menandai generasi atau iterasi yang sedang ditampilkan di atas.</p></div>
+          <div class="card"><h3>Konvergensi</h3><div class="chart"><canvas id="ch-hy-conv"></canvas></div><p class="muted">Titik pada kurva menandai generasi atau iterasi yang sedang ditampilkan di atas.</p></div>
           <div class="card"><h3>Urutan tahap</h3><ul class="find"><li><b>Pool acak</b>: K0 × populasi kromosom acak.</li><li><b>Klaster</b>: KMeans memilih satu wakil terbaik per klaster.</li><li><b>SA</b>: tiap wakil diperbaiki beberapa iterasi.</li><li><b>GA adaptif</b>: pc turun dan pm naik seiring generasi untuk pasangan yang sudah bagus.</li></ul></div>
         </div>
         <div class="card"><span class="step-no">Langkah 4</span><h3>Bandingkan dengan run sebelumnya</h3><p class="muted">Kurva setiap run disimpan di sini. Garis tebal adalah run terakhir.</p>
@@ -402,13 +401,13 @@
     <p class="muted">Empat paper yang menjadi dasar rancangan eksperimen ini.</p>
     <ol class="refs">
       <li><p>Hendro, H., Shiddiqi, A. M., &amp; Saikhu, A. (2026). An enhanced gravitational search algorithm for feature selection in telecom churn prediction. <i>Results in Engineering, 30</i>, 109989.</p>
-        <span class="use">Dipakai untuk: keempat dataset churn, fungsi fitness (alpha = 0,99 dan E = 1 − accuracy), skema outer dan inner 3-fold, serta T0 = 2p, cooling rate 0,93, populasi 30, 20 generasi, dan pm 0,2.</span></li>
+        <span class="use">Paper ini menjadi sumber empat dataset churn, bentuk fungsi fitness (α = 0,99 dan E = 1 − accuracy), dan skema validasi silang outer dan inner 3-fold. Nilai parameter SA dan GA juga diambil dari paper ini, yaitu T0 = 2p, cooling rate 0,93, populasi 30, 20 generasi, dan pm = 0,2.</span></li>
       <li><p>Marjit, S., Bhattacharyya, T., Chatterjee, B., &amp; Sarkar, R. (2023). Simulated annealing aided genetic algorithm for gene selection from microarray data. <i>Computers in Biology and Medicine, 158</i>, 106854.</p>
-        <span class="use">Dipakai untuk: kerangka hybrid SA-GA, yaitu pool K0 × populasi dengan KMeans, aturan penerimaan SAGA, roulette dan uniform crossover, serta pc dan pm adaptif (Pers. 10-11).</span></li>
+        <span class="use">Kerangka hybrid SA-GA diadaptasi dari paper ini, meliputi pool berukuran K0 × populasi yang dikelompokkan dengan KMeans, aturan penerimaan SA, seleksi roulette, uniform crossover, serta pc dan pm adaptif (Pers. 10 dan 11).</span></li>
       <li><p>Suleiman, A., Tight, M. R., &amp; Quinn, A. D. (2020). Applying hybrid feature selection methods for statistical modelling of roadside particle concentrations (PM<sub>2.5</sub> and PNC). <i>International Journal of Environmental Impacts, 3</i>(2), 101–111. https://doi.org/10.2495/EI-V3-N2-101-111</p>
-        <span class="use">Dipakai untuk: dasar memadukan GA dan SA dengan Random Forest (GA-RF dan SA-RF) sebagai seleksi variabel, serta alasan bahwa model dengan lebih sedikit variabel lebih mudah ditafsirkan dan lebih murah.</span></li>
+        <span class="use">Paper ini menjadi dasar pemaduan GA dan SA dengan Random Forest (GA-RF dan SA-RF) untuk seleksi variabel. Paper ini juga menunjukkan bahwa model dengan variabel lebih sedikit lebih mudah ditafsirkan dan lebih murah dijalankan.</span></li>
       <li><p>Begashaw, G. B., Zewotir, T., Fenta, H. M., Asmamaw, M. A., &amp; Legass, A. M. (2026). Imbalance-aware explainable machine learning for concurrent child undernutrition modeling. <i>Scientific Reports</i> (article in press). https://doi.org/10.1038/s41598-026-64018-5</p>
-        <span class="use">Dipakai untuk: Random Forest sebagai seleksi variabel berbasis importance (metode RF-EFI) dan evaluasi dengan F1 pada data yang tidak seimbang.</span></li>
+        <span class="use">Paper ini menjadi dasar metode RF-EFI, yaitu seleksi variabel berdasarkan importance Random Forest, serta pemakaian F1 untuk evaluasi pada data yang tidak seimbang.</span></li>
     </ol>
   </div>
 
@@ -421,8 +420,8 @@
   <div><b>Data</b><p>Dataset publik yang dipakai Hendro dkk. (2026). Simulator memuat sampel 1.500 baris per dataset tanpa kolom ID; halaman hasil memakai hasil agregat dan log eksperimen.</p></div>
 </div></footer>
 
-<script src="app.js?v=25"></script>
+<script src="app.js?v=27"></script>
 <script src="engine.js?v=12"></script>
-<script src="sim.js?v=20"></script>
+<script src="sim.js?v=22"></script>
 </body>
 </html>
