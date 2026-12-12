@@ -1,0 +1,1 @@
+# seleksi_variabel_GA-SA
