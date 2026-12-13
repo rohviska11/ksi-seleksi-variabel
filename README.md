@@ -1,91 +1,140 @@
-# Final Project Komputasi Statistika Intensif-GA-SA-Random Forest
-Repository ini berisi website dan notebook Project Final mata kuliah Komputasi Statistika Intensif. Tujuannya membandingkan lima metode dalam memilih variabel pada moddel Random Forest (RF) yang memprediksi churn pelanggan telekomunikasi. 
-Link website https://rohviska11.github.io/ksi-seleksi-variabel/.
+# Final Project Komputasi Statistika Intensif: GA, SA, dan Random Forest
+
+Repository ini berisi website dan notebook untuk Project Final mata kuliah Komputasi Statistika Intensif. Proyek ini membandingkan lima metode seleksi variabel pada model *Random Forest* (RF) untuk memprediksi churn pelanggan telekomunikasi.
+
+**Website:** https://rohviska11.github.io/ksi-seleksi-variabel/
 
 ## Data
 
-Empat dataset publik dari Kaggle dipakai. Keempatnya juga dipakai oleh Hendro dkk. (2026).
+Penelitian menggunakan empat dataset publik dari Kaggle. Keempat dataset tersebut juga digunakan dalam penelitian Hendro dkk. (2026).
 
-| Kode | Dataset | Pelanggan | Variabel | Churn |
-|---|---|---|---|---|
+| Kode | Dataset | Jumlah Pelanggan | Jumlah Variabel | Churn |
+|---|---|---:|---:|---:|
 | D1 | Churn in Telecoms | 3.333 | 19 | 14,5% |
 | D2 | IBM Telco Customer Churn | 7.043 | 19 | 26,5% |
 | D3 | Cell2Cell | 51.047 | 56 | 28,8% |
 | D4 | Telecom Churn | 3.333 | 10 | 14,5% |
 
-D4 berisi pelanggan yang sama dengan D1 dalam bentuk ringkas, sehingga hasil keduanya tidak diperlakukan sebagai dua sampel yang saling bebas.
+D4 merupakan versi ringkas dari D1 dan menggunakan data pelanggan yang sama. Karena itu, keduanya tidak diperlakukan sebagai dua sampel yang saling bebas dalam analisis.
 
-## Alur metodologi
+## Metodologi
 
-1. **Eksplorasi dan pembersihan data.** Distribusi target, tipe variabel, missing value, duplikasi, pencilan, dan korelasi diperiksa pada setiap dataset. Kolom identitas dibuang. Pembersihan yang berlaku per baris, misalnya mengubah teks menjadi angka, dilakukan sebelum data dibagi.
+Penelitian dilakukan melalui beberapa tahapan, mulai dari eksplorasi data hingga evaluasi dan perbandingan hasil antar-dataset.
 
-2. **Pembagian data.** Setiap dataset dibagi dengan *nested cross-validation*. Outer-fold menggunakan 3 fold stratified. Inner-Fold (3 fold, hanya dari data latih) dipakai untuk menghitung fitness dan mentuning RF. Imputasi dan encoding berada di dalam pipeline scikit-learn, sehingga selalu di-fit ulang dari data latih fold yang sedang berjalan.
+**1. Eksplorasi dan pembersihan data**
 
-3. **Lima metode seleksi variabel.** Setiap variabel asli diwakili satu bit dalam kromosom (1 = dipakai, 0 = dibuang).
-   - **RF**: semua variabel dipakai, sebagai pembanding.
-   - **RF-EFI**: RF 300 pohon dilatih, importance dijumlahkan per variabel asli, lalu variabel dengan importance di atas median dipilih.
-   - **RF-SA**: *simulated annealing* 50 iterasi. Setiap langkah membalik satu bit, dan solusi yang lebih buruk masih bisa diterima dengan peluang exp(-Δ/T). Tiga pola pendinginan (linear, logaritmik, geometrik) diuji dengan dua cara menentukan suhu awal: T0 = 2p dari paper dan T0 yang dikalibrasi dari data.
-   - **RF-GA**: *genetic algorithm* dengan populasi 30 dan 20 generasi. Lima kombinasi operator crossover (one-point, two-point, uniform) dan seleksi induk (tournament, roulette, rank) dibandingkan.
-   - **RF-SA-GA**: hybrid yang mengikuti kerangka SAGA (Marjit dkk., 2023). Sebanyak 120 kromosom acak dikelompokkan dengan KMeans menjadi 30 klaster, lalu kromosom terbaik dari tiap klaster diperbaiki dengan SA selama 20 iterasi. Hasilnya menjadi populasi awal GA yang berjalan 50 generasi dengan peluang crossover dan mutasi adaptif.
+Setiap dataset diperiksa berdasarkan distribusi variabel target, tipe data, missing values, duplikasi, pencilan, dan korelasi antarvariabel. Kolom identitas yang tidak digunakan dalam pemodelan dihapus. Pembersihan yang tidak memerlukan informasi dari keseluruhan data, seperti mengubah format teks menjadi numerik, dilakukan sebelum pembagian data.
 
-4. **Fungsi fitness.** SA, GA, dan hybrid meminimumkan fitness yang sama (GRAS, Persamaan 25):
+**2. Pembagian data**
 
-   Fitness(S) = 0,99 × E(S) + 0,01 × |S| / p
+Evaluasi menggunakan *nested cross-validation* dengan 3-fold stratified pada outer-fold dan 3-fold pada inner-fold. Inner-fold hanya menggunakan data latih dari outer-fold yang bersangkutan dan digunakan untuk menghitung fitness serta melakukan tuning RF.
 
-   E(S) adalah error klasifikasi RF proxy (50 pohon) pada inner 3-fold, |S| adalah jumlah variabel terpilih, dan p adalah jumlah seluruh variabel. Suku kedua memberi sedikit penalti untuk subset yang besar. Untuk D3, fitness dihitung pada subsampel 10.000 baris agar waktu komputasinya terjangkau.
+Proses imputasi dan encoding ditempatkan dalam pipeline scikit-learn. Dengan demikian, setiap proses preprocessing di-fit ulang menggunakan data latih pada fold yang sedang berjalan untuk menghindari data leakage.
 
-5. **Pemilihan konfigurasi.** SA punya enam konfigurasi dan GA punya lima. Konfigurasi yang mewakili RF-SA dan RF-GA di setiap dataset dipilih dari fitness inner CV terendah. Skor data uji tidak dipakai untuk memilih.
+**3. Metode seleksi variabel**
 
-6. **Pelatihan dan evaluasi.** Pada variabel terpilih, hyperparameter RF dituning dengan `RandomizedSearchCV` (15 kandidat, inner 3-fold, skor F1). Model terbaik dilatih ulang pada seluruh data latih, lalu diuji satu kali pada data uji fold luar. Metrik yang dilaporkan adalah accuracy, precision, recall, F1, ROC-AUC, dan PR-AUC. F1 dan PR-AUC menjadi acuan utama karena kelas churn tidak seimbang.
+Penelitian membandingkan lima metode seleksi variabel. Setiap variabel asli direpresentasikan sebagai satu bit dalam kromosom, dengan nilai 1 menunjukkan variabel digunakan dan 0 menunjukkan variabel tidak digunakan.
 
-7. **Analisis sensitivitas.** Pada fold 1 (D1, D2, dan D4), satu parameter diubah sementara parameter lain tetap. Parameter yang diuji meliputi suhu awal, laju pendinginan, dan jumlah iterasi SA; ukuran populasi, jumlah generasi, Pc, dan Pm pada GA; tahap SA di dalam hybrid; nilai alpha; serta parameter RF.
+- **RF:** menggunakan seluruh variabel tanpa seleksi dan menjadi metode pembanding.
+- **RF-EFI:** melatih RF dengan 300 pohon, menjumlahkan nilai feature importance untuk setiap variabel asli, kemudian memilih variabel dengan importance di atas median.
+- **RF-SA:** menggunakan *Simulated Annealing* dengan 50 iterasi. Pada setiap iterasi, satu bit dibalik untuk menghasilkan solusi baru. Solusi yang lebih baik diterima, sedangkan solusi yang lebih buruk masih memiliki peluang diterima sebesar exp(-Δ/T). Tiga pola cooling schedule diuji, yaitu linear, logaritmik, dan geometrik. Suhu awal ditentukan melalui dua pendekatan: T0 = 2p berdasarkan paper dan T0 hasil kalibrasi dari data.
+- **RF-GA:** menggunakan *Genetic Algorithm* dengan ukuran populasi 30 dan 20 generasi. Lima kombinasi operator diuji dengan melibatkan metode crossover (one-point, two-point, dan uniform) serta seleksi induk (tournament, roulette, dan rank).
+- **RF-SA-GA:** merupakan metode hybrid yang mengikuti kerangka SAGA (Marjit dkk., 2023). Sebanyak 120 kromosom awal dibangkitkan secara acak, kemudian dikelompokkan menggunakan KMeans menjadi 30 klaster. Kromosom terbaik dari setiap klaster selanjutnya diperbaiki menggunakan SA selama 20 iterasi. Hasilnya digunakan sebagai populasi awal GA yang dijalankan selama 50 generasi dengan probabilitas crossover dan mutasi adaptif.
 
-8. **Perbandingan lintas dataset.** Peringkat metode dihitung per dataset, lalu diuji dengan uji Friedman dan *critical difference* Nemenyi.
+**4. Fungsi fitness**
 
-## Temuan utama
+SA, GA, dan hybrid menggunakan fungsi fitness yang sama dengan mengacu pada GRAS (Persamaan 25):
 
-- Tidak ada metode yang unggul di semua dataset. F1 tertinggi dicapai RF-GA di D1 (0,837) dan D4 (0,753), RF-EFI di D2 (0,637), dan RF tanpa seleksi di D3 (0,479).
-- Uji Friedman tidak signifikan (p-value F1 0,33 sampai 0,49), sehingga kelima metode tidak dapat dinyatakan berbeda secara statistik.
-- Seleksi variabel dapat membuang sekitar 30 sampai 55% variabel tanpa menurunkan F1 lebih dari 0,02, kecuali RF-EFI di D1 dan D4 serta RF-SA di D1.
-- Dengan T0 = 2p, suhu SA terlalu tinggi untuk skala fitness 0 sampai 1, sehingga ketiga pola pendinginan memberi hasil yang sama. Kalibrasi T0 selalu memperbaiki fitness, tetapi tidak selalu memperbaiki F1.
-- Hybrid SA-GA memberi fitness paling rendah di D1, tetapi tidak pernah memberi F1 tertinggi dan butuh waktu 1,7 sampai 5,6 kali GA.
+Fitness(S) = 0,99 × E(S) + 0,01 × |S| / p
 
-## Isi repository
+Dengan E(S) merupakan classification error dari RF proxy (50 pohon) berdasarkan inner 3-fold CV, |S| adalah jumlah variabel yang terpilih, dan p adalah jumlah seluruh variabel. Komponen kedua berfungsi sebagai penalti untuk subset dengan jumlah variabel yang lebih besar.
 
-| Berkas atau folder | Isi |
+Khusus untuk D3, perhitungan fitness menggunakan subsampel sebanyak 10.000 baris untuk mengurangi waktu komputasi.
+
+**5. Pemilihan konfigurasi**
+
+Terdapat enam konfigurasi yang diuji pada SA dan lima konfigurasi pada GA. Untuk setiap dataset, konfigurasi yang digunakan sebagai representasi RF-SA dan RF-GA dipilih berdasarkan nilai fitness terendah pada inner CV. Hasil pada data uji tidak digunakan dalam proses pemilihan konfigurasi.
+
+**6. Pelatihan dan evaluasi model**
+
+Setelah variabel terpilih diperoleh, hyperparameter RF dituning menggunakan `RandomizedSearchCV` dengan 15 kandidat dan inner 3-fold CV. F1 digunakan sebagai scoring utama dalam proses tuning.
+
+Model dengan hyperparameter terbaik kemudian dilatih ulang menggunakan seluruh data latih dan dievaluasi satu kali pada data uji di setiap outer-fold.
+
+Evaluasi menggunakan accuracy, precision, recall, F1-score, ROC-AUC, dan PR-AUC. F1-score dan PR-AUC menjadi metrik utama karena distribusi kelas churn pada dataset tidak seimbang.
+
+**7. Analisis sensitivitas**
+
+Analisis sensitivitas dilakukan pada fold 1 untuk D1, D2, dan D4. Pada setiap percobaan, satu parameter diubah sementara parameter lainnya dipertahankan.
+
+Parameter yang diuji meliputi:
+- **SA:** suhu awal, cooling rate, dan jumlah iterasi.
+- **GA:** ukuran populasi, jumlah generasi, probabilitas crossover (Pc), dan probabilitas mutasi (Pm).
+- **Hybrid SA-GA:** parameter pada tahap SA, nilai alpha, serta parameter RF.
+
+**8. Perbandingan antar-dataset**
+
+Hasil setiap metode dirangking pada masing-masing dataset. Selanjutnya, perbedaan kinerja antar-metode dianalisis menggunakan uji Friedman dan dilanjutkan dengan *Nemenyi post-hoc test* melalui *critical difference diagram*.
+
+## Hasil dan Temuan Utama
+
+Beberapa hasil yang diperoleh dari eksperimen adalah sebagai berikut.
+
+- Tidak ada satu metode yang memberikan hasil terbaik pada seluruh dataset. F1-score tertinggi diperoleh RF-GA pada D1 (0,837) dan D4 (0,753), RF-EFI pada D2 (0,637), serta RF tanpa seleksi variabel pada D3 (0,479).
+- Hasil uji Friedman tidak menunjukkan perbedaan yang signifikan secara statistik antar-kelima metode (p-value F1 berada pada rentang 0,33–0,49).
+- Seleksi variabel mampu mengurangi jumlah variabel sekitar 30–55% dengan penurunan F1-score tidak lebih dari 0,02 pada sebagian besar kondisi. Pengecualian ditemukan pada RF-EFI di D1 dan D4 serta RF-SA di D1.
+- Penggunaan T0 = 2p menghasilkan suhu awal SA yang terlalu tinggi dibandingkan skala fitness (0–1). Akibatnya, ketiga cooling schedule memberikan hasil yang sama. Kalibrasi suhu awal menghasilkan fitness yang lebih baik, meskipun peningkatan tersebut tidak selalu diikuti oleh kenaikan F1-score.
+- Hybrid SA-GA menghasilkan fitness terendah pada D1. Namun, metode ini tidak menghasilkan F1-score tertinggi pada dataset mana pun dan membutuhkan waktu komputasi sekitar 1,7–5,6 kali lebih lama dibandingkan GA.
+
+## Struktur Repository
+
+Repository ini terdiri atas beberapa folder dan file utama.
+
+| Berkas/Folder | Keterangan |
 |---|---|
-| `index.html`, `style.css`, `app.js` | Halaman website: beranda, hasil eksperimen, metodologi, dan referensi |
-| `sim.js`, `engine.js`, `worker.js` | Simulator GA, SA, dan hybrid yang berjalan di browser |
-| `data/` | Hasil agregat, log fitness, dan sampel 1.500 baris per dataset untuk simulator |
-| `notebooks/` | Notebook eksperimen beserta outputnya |
-| `src/ksi_fs/` | Kode program eksperimen yang dipanggil oleh notebook |
+| `index.html`, `style.css`, `app.js` | File utama website yang memuat halaman beranda, hasil eksperimen, metodologi, dan referensi. |
+| `sim.js`, `engine.js`, `worker.js` | File untuk menjalankan simulator SA, GA, dan hybrid SA-GA melalui browser. |
+| `data/` | Menyimpan hasil agregat, log fitness, dan sampel sebanyak 1.500 baris dari setiap dataset untuk kebutuhan simulator. |
+| `notebooks/` | Berisi notebook eksperimen beserta output yang dihasilkan. |
+| `src/ksi_fs/` | Berisi modul Python yang digunakan untuk menjalankan eksperimen. |
 
-Isi modul `src/ksi_fs`:
+### Modul `src/ksi_fs/`
 
-| Berkas | Isi |
+| File | Keterangan |
 |---|---|
-| `config.py` | Seluruh nilai parameter beserta sumbernya (paper atau rancangan sendiri) |
-| `data.py` | Pembacaan dan pembersihan awal keempat dataset |
-| `preprocessing.py` | Imputasi, one-hot encoding, frequency encoding, dan pipeline RF |
-| `fitness.py` | Fungsi fitness dengan RF proxy dan inner cross-validation |
-| `sa.py` | Simulated annealing: pola pendinginan, suhu awal, dan aturan penerimaan |
-| `ga.py` | Genetic algorithm: seleksi induk, crossover, mutasi, dan elitism |
-| `hybrid.py` | Hybrid SA-GA: pool acak, pemilihan dengan KMeans, tahap SA, lalu GA |
-| `evaluation.py` | Nested cross-validation, tuning RF, evaluasi, dan penyimpanan hasil |
-| `plots.py` | Fungsi grafik yang dipakai di notebook |
+| `config.py` | Menyimpan nilai parameter yang digunakan beserta sumbernya, baik dari paper maupun rancangan eksperimen. |
+| `data.py` | Membaca dan melakukan pembersihan awal pada keempat dataset. |
+| `preprocessing.py` | Menangani imputasi, one-hot encoding, frequency encoding, dan pipeline RF. |
+| `fitness.py` | Menghitung fungsi fitness menggunakan RF proxy dan inner cross-validation. |
+| `sa.py` | Implementasi SA, termasuk cooling schedule, suhu awal, dan aturan penerimaan solusi. |
+| `ga.py` | Implementasi GA, meliputi seleksi induk, crossover, mutasi, dan elitism. |
+| `hybrid.py` | Implementasi hybrid SA-GA, mulai dari pembentukan pool acak, pengelompokan dengan KMeans, perbaikan solusi menggunakan SA, hingga proses GA. |
+| `evaluation.py` | Menangani nested cross-validation, tuning RF, evaluasi model, dan penyimpanan hasil. |
+| `plots.py` | Berisi fungsi untuk membuat grafik yang digunakan dalam notebook. |
 
-Notebook di folder `notebooks/`:
+### Notebook
 
-| Notebook | Isi |
+Seluruh notebook eksperimen berada di folder `notebooks/`.
+
+| Notebook | Keterangan |
 |---|---|
-| `00_Setup_SmokeTest.ipynb` | Ringkasan data, uji kebocoran data, uji coba singkat, dan estimasi waktu |
-| `01` sampai `04` | Eksperimen lengkap untuk D1 sampai D4: eksplorasi, kelima metode, sensitivitas, dan perbandingan |
-| `05_Comparison_All_Datasets.ipynb` | Rekap lintas dataset dan uji Friedman-Nemenyi |
+| `00_Setup_SmokeTest.ipynb` | Berisi ringkasan dataset, pemeriksaan data leakage, uji coba singkat, dan estimasi waktu komputasi. |
+| `01` sampai `04` | Eksperimen lengkap pada D1 hingga D4, meliputi eksplorasi data, penerapan lima metode, analisis sensitivitas, dan evaluasi. |
+| `05_Comparison_All_Datasets.ipynb` | Rekap hasil dari seluruh dataset serta pengujian menggunakan Friedman dan Nemenyi. |
 
-File data mentah tidak disertakan di repository ini. Untuk menjalankan ulang notebook, unduh keempat dataset dari Kaggle, simpan di folder `Dataset/` sejajar dengan `src/` dengan nama file seperti di `src/ksi_fs/data.py`, lalu jalankan notebook dari folder `notebooks/`. Output setiap sel sudah tersimpan, sehingga hasilnya dapat dibaca tanpa menjalankan ulang.
+## Menjalankan Notebook
 
-## Simulator di website
+File data mentah tidak disertakan dalam repository. Untuk menjalankan ulang eksperimen, unduh keempat dataset dari Kaggle dan simpan dalam folder `Dataset/` yang sejajar dengan folder `src/`.
 
-Fitness di simulator memakai RF yang mengikuti RF proxy eksperimen (50 pohon, `max_features = sqrt`, bobot kelas seimbang, inner CV). Agar cepat, nilai fitur dikelompokkan menjadi paling banyak 32 bin, dan evaluasi dibagi ke beberapa Web Worker yang berjalan paralel. Data dapat dipilih dari D1 sampai D4 atau diunggah sendiri dalam format CSV.
+Nama file dataset perlu disesuaikan dengan yang digunakan pada `src/ksi_fs/data.py`. Setelah data tersedia, notebook dapat dijalankan dari folder `notebooks/`.
 
-Untuk membuka website secara lokal, jalankan `python -m http.server` di folder ini, lalu buka `http://localhost:8000`.
+Seluruh output pada notebook juga sudah disimpan, sehingga hasil eksperimen tetap dapat dilihat tanpa harus menjalankan ulang setiap proses komputasi.
+
+## Simulator Website
+
+Website menyediakan simulator interaktif untuk mencoba metode SA, GA, dan hybrid SA-GA pada dataset yang tersedia. Pengguna dapat memilih dataset D1 hingga D4 atau mengunggah dataset sendiri dalam format CSV.
+
+Perhitungan fitness pada simulator menggunakan RF proxy yang disesuaikan dengan eksperimen, yaitu 50 pohon, `max_features = sqrt`, dan class weight seimbang dengan inner CV.
+
+Untuk mengurangi waktu komputasi, nilai fitur dikelompokkan ke dalam maksimal 32 bin. Proses evaluasi juga dibagi ke beberapa Web Worker agar dapat berjalan secara paralel di browser.
+
