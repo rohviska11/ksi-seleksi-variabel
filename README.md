@@ -1,6 +1,6 @@
-# Seleksi variabel churn: RF, EFI, SA, GA, dan hybrid SA-GA
-
-Repository ini berisi website dan notebook Project Final mata kuliah Komputasi Statistika Intensif. Penelitiannya membandingkan lima cara memilih variabel untuk model Random Forest (RF) yang memprediksi churn pelanggan telekomunikasi. Website dapat dibuka di https://rohviska11.github.io/ksi-seleksi-variabel/.
+# Final Project Komputasi Statistika Intensif-GA-SA-Random Forest
+Repository ini berisi website dan notebook Project Final mata kuliah Komputasi Statistika Intensif. Tujuannya membandingkan lima metode dalam memilih variabel pada moddel Random Forest (RF) yang memprediksi churn pelanggan telekomunikasi. 
+Link website https://rohviska11.github.io/ksi-seleksi-variabel/.
 
 ## Data
 
@@ -19,7 +19,7 @@ D4 berisi pelanggan yang sama dengan D1 dalam bentuk ringkas, sehingga hasil ked
 
 1. **Eksplorasi dan pembersihan data.** Distribusi target, tipe variabel, missing value, duplikasi, pencilan, dan korelasi diperiksa pada setiap dataset. Kolom identitas dibuang. Pembersihan yang berlaku per baris, misalnya mengubah teks menjadi angka, dilakukan sebelum data dibagi.
 
-2. **Pembagian data.** Setiap dataset dibagi dengan *nested cross-validation*. Lapisan luar memakai 3 fold stratified: dua pertiga data untuk memilih variabel dan melatih model, sepertiga sisanya untuk menguji. Lapisan dalam (3 fold, hanya dari data latih) dipakai untuk menghitung fitness dan menuning RF. Imputasi dan encoding berada di dalam pipeline scikit-learn, sehingga selalu di-fit ulang dari data latih fold yang sedang berjalan.
+2. **Pembagian data.** Setiap dataset dibagi dengan *nested cross-validation*. Outer-fold menggunakan 3 fold stratified. Inner-Fold (3 fold, hanya dari data latih) dipakai untuk menghitung fitness dan mentuning RF. Imputasi dan encoding berada di dalam pipeline scikit-learn, sehingga selalu di-fit ulang dari data latih fold yang sedang berjalan.
 
 3. **Lima metode seleksi variabel.** Setiap variabel asli diwakili satu bit dalam kromosom (1 = dipakai, 0 = dibuang).
    - **RF**: semua variabel dipakai, sebagai pembanding.
